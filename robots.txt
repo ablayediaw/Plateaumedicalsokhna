@@ -4,4 +4,9 @@ Disallow: /admin
 Disallow: /admin.html
 Disallow: /api/
 
-Sitemap: /sitemap.xml
+User-agent: Googlebot
+Allow: /
+Disallow: /admin
+Disallow: /api/
+
+Sitemap: https://www.plateaumedicalsokhna.com/sitemap.xml

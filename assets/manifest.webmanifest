@@ -1,27 +1,46 @@
 {
-  "name": "Plateau Médical SOKHNA — Centre Médical & Optique",
+  "name": "Plateau Médical SOKHNA — Clinique & Optique Almadies 2, Rufisque Dakar",
   "short_name": "PMS SOKHNA",
-  "description": "Centre médical pluridisciplinaire à Almadies 2, Dakar. Sept spécialités médicales et une boutique d'optique. Ouvert 24h/24 — 7j/7.",
-  "start_url": "./",
+  "description": "Clinique pluridisciplinaire 24h/24 et boutique d'optique à Almadies 2, Rufisque (Dakar).",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#0e2a4a",
-  "lang": "fr",
+  "lang": "fr-SN",
   "icons": [
     {
-      "src": "./assets/pms/icon-192.png",
+      "src": "/assets/pms/favicon-48x48.png",
+      "sizes": "48x48",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/pms/favicon-96x96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/pms/favicon-144x144.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/pms/favicon-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/pms/icon-512.png",
+      "src": "/assets/pms/logo-square-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/pms/icon-512.png",
+      "src": "/assets/pms/logo-square-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

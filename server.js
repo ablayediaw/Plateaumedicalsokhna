@@ -9,6 +9,7 @@ const {
   buildSitemapXml,
   applyRuntimeSeoToHtml,
 } = require('./lib/seo');
+const { LOCAL_SEO_PAGE_MAP, renderLocalSeoPageHtml } = require('./lib/local-seo-pages');
 
 const ROOT_DIR = __dirname;
 const PORT = Number(process.env.PORT) || 3000;
@@ -553,6 +554,19 @@ function createApp(options = {}) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache');
     return res.status(200).send(rendered);
+  });
+
+  app.get('/:seoSlug', (req, res, next) => {
+    const rawSlug = String(req.params.seoSlug || '').replace(/\.html$/i, '');
+    const page = LOCAL_SEO_PAGE_MAP.get(rawSlug);
+    if (!page) return next();
+    const siteUrl = resolveSiteUrlFromRequest(req);
+    const html = renderLocalSeoPageHtml(page, siteUrl, {
+      googleSiteVerification: process.env.GOOGLE_SITE_VERIFICATION,
+    });
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res.status(200).send(html);
   });
 
   app.use(

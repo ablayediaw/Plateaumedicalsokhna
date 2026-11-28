@@ -2,29 +2,114 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>https://plateau-medical-sokhna.vercel.app/</loc>
-    <lastmod>2026-11-27</lastmod>
+    <loc>https://www.plateaumedicalsokhna.com/</loc>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://plateau-medical-sokhna.vercel.app/assets/pms/equipe-fond2.webp</image:loc>
-      <image:title>Équipe médicale du Plateau Médical SOKHNA à Almadies 2, Rufisque, Dakar</image:title>
-      <image:caption>Médecins, spécialistes et personnel soignant du Plateau Médical SOKHNA (Almadies 2, Rufisque, Dakar)</image:caption>
+      <image:loc>https://www.plateaumedicalsokhna.com/assets/pms/og-share.jpg</image:loc>
+      <image:title>Plateau Médical SOKHNA — Logo officiel et équipe médicale à Almadies 2, Rufisque, Keur Massar, Sangalkam, Dakar</image:title>
+      <image:caption>Clinique pluridisciplinaire 24h/24 et boutique d’optique à Almadies 2, Sortie 9 péage, Rufisque, Dakar</image:caption>
     </image:image>
     <image:image>
-      <image:loc>https://plateau-medical-sokhna.vercel.app/assets/pms/fondateur.webp</image:loc>
+      <image:loc>https://www.plateaumedicalsokhna.com/assets/pms/logo-square-512.png</image:loc>
+      <image:title>Logo officiel du Plateau Médical SOKHNA</image:title>
+      <image:caption>Plateau Médical SOKHNA — Clinique pluridisciplinaire 24h/24 à Almadies 2, Rufisque, Dakar</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.plateaumedicalsokhna.com/assets/pms/equipe-fond2.webp</image:loc>
+      <image:title>Équipe médicale du Plateau Médical SOKHNA à Almadies 2, Rufisque, Dakar</image:title>
+      <image:caption>Médecins, spécialistes et personnel soignant du Plateau Médical SOKHNA (Almadies 2, Rufisque, Keur Massar, Sangalkam, Dakar)</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://www.plateaumedicalsokhna.com/assets/pms/fondateur.webp</image:loc>
       <image:title>Dr Moussa Gaye — Médecin radiologue et Fondateur du Plateau Médical SOKHNA</image:title>
       <image:caption>Fondateur du Plateau Médical SOKHNA à Almadies 2, Rufisque, Dakar</image:caption>
     </image:image>
     <image:image>
-      <image:loc>https://plateau-medical-sokhna.vercel.app/assets/pms/icon-512.png</image:loc>
-      <image:title>Logo officiel Plateau Médical SOKHNA</image:title>
-      <image:caption>Plateau Médical SOKHNA — Clinique pluridisciplinaire 24h/24 à Almadies 2, Rufisque, Dakar</image:caption>
-    </image:image>
-    <image:image>
-      <image:loc>https://plateau-medical-sokhna.vercel.app/assets/pms/optique-logo.webp</image:loc>
-      <image:title>PMS Optique — Boutique de lunetterie médicale à Almadies 2, Rufisque, Dakar</image:title>
+      <image:loc>https://www.plateaumedicalsokhna.com/assets/pms/optique-logo.webp</image:loc>
+      <image:title>PMS Optique — Boutique de lunetterie médicale à Almadies 2, Rufisque, Keur Massar, Dakar</image:title>
       <image:caption>Boutique d’optique médicale intégrée au Plateau Médical SOKHNA</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.plateaumedicalsokhna.com/clinique-almadies-2-rufisque</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://www.plateaumedicalsokhna.com/assets/pms/og-share.jpg</image:loc>
+      <image:title>Clinique pluridisciplinaire 24h/24 à Almadies 2, Rufisque</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.plateaumedicalsokhna.com/clinique-keur-massar</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://www.plateaumedicalsokhna.com/assets/pms/og-share.jpg</image:loc>
+      <image:title>Clinique et centre médical 24h/24 proche de Keur Massar</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.plateaumedicalsokhna.com/clinique-sangalkam</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://www.plateaumedicalsokhna.com/assets/pms/og-share.jpg</image:loc>
+      <image:title>Clinique et plateau médical 24h/24 proche de Sangalkam</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.plateaumedicalsokhna.com/clinique-rufisque</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://www.plateaumedicalsokhna.com/assets/pms/og-share.jpg</image:loc>
+      <image:title>Clinique pluridisciplinaire 24h/24 à Rufisque (Almadies 2)</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.plateaumedicalsokhna.com/clinique-dakar</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://www.plateaumedicalsokhna.com/assets/pms/og-share.jpg</image:loc>
+      <image:title>Clinique pluridisciplinaire 24h/24 à Dakar (Sortie 9 Péage)</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.plateaumedicalsokhna.com/imagerie-radiographie-echographie-rufisque-dakar</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://www.plateaumedicalsokhna.com/assets/pms/og-share.jpg</image:loc>
+      <image:title>Radiographie numérique et échographie à Almadies 2, Rufisque &amp; Dakar</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.plateaumedicalsokhna.com/laboratoire-analyses-medicales-rufisque-keur-massar</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://www.plateaumedicalsokhna.com/assets/pms/og-share.jpg</image:loc>
+      <image:title>Laboratoire d’analyses et biologie médicale — Rufisque, Keur Massar &amp; Sangalkam</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.plateaumedicalsokhna.com/optique-lunetterie-almadies-2-rufisque-keur-massar</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://www.plateaumedicalsokhna.com/assets/pms/og-share.jpg</image:loc>
+      <image:title>PMS Optique — Opticien et lunetterie médicale à Almadies 2, Rufisque</image:title>
     </image:image>
   </url>
 </urlset>

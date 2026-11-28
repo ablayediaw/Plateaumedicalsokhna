@@ -470,8 +470,9 @@ test('Vercel entrypoint, config, stateless derived 9-member keys, and proxy CSRF
   assert.equal(typeof vercelApp, 'function');
 });
 
-test('Local SEO (Dakar / Rufisque / Almadies 2): robots.txt, sitemap.xml, OpenGraph, canonical, JSON-LD, and noindex headers', async (t) => {
+test('Local SEO (Dakar / Rufisque / Almadies 2 / Keur Massar / Sangalkam): robots.txt, 9-URL sitemap, GBP alignment, JSON-LD, and dedicated local landing pages', async (t) => {
   const { applyRuntimeSeoToHtml, buildRobotsTxt, buildSitemapXml } = require('./lib/seo');
+  const { LOCAL_SEO_PAGES, CLINIC_PROFILE } = require('./lib/local-seo-pages');
   const app = createApp({ authOptions: { getEnv: () => ({}) } });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
@@ -494,41 +495,128 @@ test('Local SEO (Dakar / Rufisque / Almadies 2): robots.txt, sitemap.xml, OpenGr
     assert.match(res.body, /Sitemap: https:\/\/pms-sokhna\.vercel\.app\/sitemap\.xml/);
   }
 
-  // 2. Dynamic sitemap.xml via direct route and Vercel rewrite route
+  // 2. Dynamic sitemap.xml lists homepage + all 8 dedicated local SEO pages
   for (const route of ['/sitemap.xml', '/api?__path=__seo/sitemap.xml']) {
     const res = await requestJson(baseUrl, route, { headers: proxyHeaders });
     assert.equal(res.status, 200);
     assert.match(res.headers['content-type'], /application\/xml/);
     assert.match(res.body, /<loc>https:\/\/pms-sokhna\.vercel\.app\/<\/loc>/);
-    assert.match(res.body, /<image:loc>https:\/\/pms-sokhna\.vercel\.app\/assets\/pms\/equipe-fond2\.webp<\/image:loc>/);
+    assert.match(res.body, /<image:loc>https:\/\/pms-sokhna\.vercel\.app\/assets\/pms\/og-share\.jpg<\/image:loc>/);
+    assert.match(res.body, /<image:loc>https:\/\/pms-sokhna\.vercel\.app\/assets\/pms\/logo-square-512\.png<\/image:loc>/);
+    for (const page of LOCAL_SEO_PAGES) {
+      assert.ok(
+        res.body.includes(`<loc>https://pms-sokhna.vercel.app/${page.slug}</loc>`),
+        `Expected sitemap to include /${page.slug}`,
+      );
+    }
   }
 
-  // 3. Homepage renders complete local SEO head tags and valid Schema.org JSON-LD
+  // 3. Homepage renders complete local SEO head tags, exact GBP link/geo, Google favicons, footer hub, and Schema.org JSON-LD
   const home = await requestJson(baseUrl, '/', { headers: proxyHeaders });
   assert.equal(home.status, 200);
   assert.match(home.body, /<title>Plateau Médical SOKHNA – Clinique Almadies 2, Rufisque Dakar<\/title>/);
+  assert.match(home.body, /Keur Massar et Sangalkam/);
   assert.match(home.body, /<link rel="canonical" href="https:\/\/pms-sokhna\.vercel\.app\/"\/>/);
   assert.match(home.body, /<meta property="og:url" content="https:\/\/pms-sokhna\.vercel\.app\/"\/>/);
-  assert.match(home.body, /<meta property="og:image" content="https:\/\/pms-sokhna\.vercel\.app\/assets\/pms\/equipe-fond2\.webp"\/>/);
+  assert.match(home.body, /<meta property="og:image" content="https:\/\/pms-sokhna\.vercel\.app\/assets\/pms\/og-share\.jpg"\/>/);
+  assert.match(home.body, /<meta property="og:image" content="https:\/\/pms-sokhna\.vercel\.app\/assets\/pms\/logo-square-512\.png"\/>/);
   assert.match(home.body, /<meta name="twitter:card" content="summary_large_image"\/>/);
-  assert.match(home.body, /<meta name="geo\.placename" content="Almadies 2, Rufisque, Dakar, Sénégal"\/>/);
+  assert.match(home.body, /<meta name="geo\.placename" content="Almadies 2, Rufisque, Keur Massar, Sangalkam, Dakar, Sénégal"\/>/);
+  assert.match(home.body, /<link rel="icon" href="\/favicon\.ico" sizes="any"\/>/);
+  assert.match(home.body, /<link rel="icon" type="image\/png" sizes="48x48" href="\/assets\/pms\/favicon-48x48\.png"\/>/);
+  assert.match(home.body, /<link rel="icon" type="image\/png" sizes="192x192" href="\/assets\/pms\/favicon-192x192\.png"\/>/);
+  assert.ok(home.body.includes(CLINIC_PROFILE.mapsShortUrl), 'Expected official Google Maps short link on homepage');
+  assert.equal(home.body.includes('mcjJBpZoyTgFyvfg7'), false, 'Old Maps link should be fully replaced');
   assert.equal(home.body.includes('__PMS_SITE_ORIGIN__'), false);
+
+  for (const page of LOCAL_SEO_PAGES) {
+    assert.ok(
+      home.body.includes(`href="/${page.slug}"`),
+      `Expected homepage footer to link to /${page.slug}`,
+    );
+  }
+
+  // All favicon & OG logo files are publicly reachable (200 OK)
+  for (const assetPath of [
+    '/favicon.ico',
+    '/assets/pms/favicon-48x48.png',
+    '/assets/pms/favicon-96x96.png',
+    '/assets/pms/favicon-144x144.png',
+    '/assets/pms/favicon-192x192.png',
+    '/assets/pms/logo-square-512.png',
+    '/assets/pms/og-share.jpg',
+  ]) {
+    const assetRes = await requestJson(baseUrl, assetPath);
+    assert.equal(assetRes.status, 200, `Expected 200 for ${assetPath}`);
+  }
+
+  // Manifest uses valid root-relative paths
+  const manifestRes = await requestJson(baseUrl, '/assets/manifest.webmanifest');
+  assert.equal(manifestRes.status, 200);
+  assert.equal(manifestRes.json.start_url, '/');
+  assert.ok(manifestRes.json.icons.every((ic) => ic.src.startsWith('/assets/pms/')));
 
   const ldMatch = home.body.match(/<script type="application\/ld\+json" id="pms-structured-data">([\s\S]*?)<\/script>/);
   assert.ok(ldMatch, 'Expected Schema.org JSON-LD script block');
   const parsedLd = JSON.parse(ldMatch[1]);
   assert.ok(Array.isArray(parsedLd['@graph']) && parsedLd['@graph'].length === 4);
   const clinic = parsedLd['@graph'][0];
+  assert.ok(clinic['@type'].includes('Organization'));
+  assert.equal(clinic.logo['@type'], 'ImageObject');
+  assert.equal(clinic.logo.url, 'https://pms-sokhna.vercel.app/assets/pms/logo-square-512.png');
+  assert.equal(clinic.logo.width, 512);
+  assert.equal(clinic.logo.height, 512);
+  assert.ok(Array.isArray(clinic.image) && clinic.image.length === 2);
+  assert.equal(clinic.image[0].url, 'https://pms-sokhna.vercel.app/assets/pms/og-share.jpg');
   assert.equal(clinic.address.addressLocality, 'Rufisque');
   assert.equal(clinic.address.addressRegion, 'Dakar');
-  assert.equal(clinic.geo.latitude, 14.7523476);
-  assert.equal(clinic.geo.longitude, -17.2837069);
+  assert.match(clinic.address.streetAddress, /Pharmacie Darou Salam/);
+  assert.equal(clinic.geo.latitude, CLINIC_PROFILE.latitude);
+  assert.equal(clinic.geo.longitude, CLINIC_PROFILE.longitude);
+  assert.equal(clinic.hasMap, CLINIC_PROFILE.mapsCidUrl);
+  assert.ok(clinic.sameAs.includes(CLINIC_PROFILE.mapsShortUrl));
+  assert.ok(clinic.areaServed.some((a) => a['@type'] === 'GeoCircle' && a.geoRadius === 25000));
+  assert.ok(clinic.areaServed.some((a) => a.name === 'Keur Massar'));
+  assert.ok(clinic.areaServed.some((a) => a.name === 'Sangalkam'));
   assert.equal(clinic.url, 'https://pms-sokhna.vercel.app/');
   assert.ok(clinic.availableService.length >= 16);
   assert.ok(parsedLd['@graph'].some((n) => n['@type'] === 'Optician'));
-  assert.ok(parsedLd['@graph'].some((n) => n['@type'] === 'FAQPage' && n.mainEntity.length >= 5));
+  assert.ok(parsedLd['@graph'].some((n) => n['@type'] === 'FAQPage' && n.mainEntity.length >= 6));
 
-  // 4. Private /admin and /api routes carry X-Robots-Tag: noindex, nofollow
+  // 4. Every dedicated local SEO landing page returns 200 with unique metadata, valid JSON-LD, BreadcrumbList & FAQPage
+  const seenTitles = new Set();
+  const seenDescriptions = new Set();
+  for (const page of LOCAL_SEO_PAGES) {
+    assert.ok(
+      page.title.length >= 30 && page.title.length <= 65,
+      `Title length out of SEO bounds for ${page.slug}: ${page.title.length}`,
+    );
+    assert.ok(
+      page.description.length >= 120 && page.description.length <= 165,
+      `Description length out of SEO bounds for ${page.slug}: ${page.description.length}`,
+    );
+    assert.equal(seenTitles.has(page.title), false, `Duplicate title on ${page.slug}`);
+    assert.equal(seenDescriptions.has(page.description), false, `Duplicate description on ${page.slug}`);
+    seenTitles.add(page.title);
+    seenDescriptions.add(page.description);
+
+    const res = await requestJson(baseUrl, `/${page.slug}`, { headers: proxyHeaders });
+    assert.equal(res.status, 200, `Expected 200 for /${page.slug}`);
+    assert.match(res.headers['content-type'], /text\/html/);
+    assert.ok(res.body.includes(`<link rel="canonical" href="https://pms-sokhna.vercel.app/${page.slug}"/>`));
+    assert.ok(res.body.includes(`<link rel="alternate" hreflang="fr-SN" href="https://pms-sokhna.vercel.app/${page.slug}"/>`));
+    assert.ok(res.body.includes(CLINIC_PROFILE.mapsShortUrl));
+    assert.equal((res.body.match(/<h1[\s>]/g) || []).length, 1, `Expected single <h1> on /${page.slug}`);
+
+    const pageLdMatch = res.body.match(/<script type="application\/ld\+json" id="pms-local-structured-data">([\s\S]*?)<\/script>/);
+    assert.ok(pageLdMatch, `Expected JSON-LD on /${page.slug}`);
+    const pageLd = JSON.parse(pageLdMatch[1]);
+    assert.ok(pageLd['@graph'].some((n) => Array.isArray(n['@type']) && n['@type'].includes('MedicalClinic')));
+    assert.ok(pageLd['@graph'].some((n) => n['@type'] === 'BreadcrumbList'));
+    assert.ok(pageLd['@graph'].some((n) => n['@type'] === 'FAQPage' && n.mainEntity.length >= 2));
+  }
+
+  // 5. Private /admin and /api routes carry X-Robots-Tag: noindex, nofollow
   const adminRes = await requestJson(baseUrl, '/admin');
   assert.equal(adminRes.status, 200);
   assert.equal(adminRes.headers['x-robots-tag'], 'noindex, nofollow');
@@ -537,7 +625,7 @@ test('Local SEO (Dakar / Rufisque / Almadies 2): robots.txt, sitemap.xml, OpenGr
   assert.equal(healthRes.status, 200);
   assert.equal(healthRes.headers['x-robots-tag'], 'noindex, nofollow');
 
-  // 5. Optional Google verification tag accepts safe token and rejects malicious input
+  // 6. Optional Google verification tag accepts safe token and rejects malicious input
   const safeHtml = applyRuntimeSeoToHtml('<head></head>', 'https://pms-sokhna.com', {
     googleSiteVerification: 'abcDEF1234567890_xyz-99',
   });
@@ -550,6 +638,7 @@ test('Local SEO (Dakar / Rufisque / Almadies 2): robots.txt, sitemap.xml, OpenGr
   assert.match(buildRobotsTxt('https://pms-sokhna.com'), /Sitemap: https:\/\/pms-sokhna\.com\/sitemap\.xml/);
   assert.match(buildSitemapXml('https://pms-sokhna.com'), /<loc>https:\/\/pms-sokhna\.com\/<\/loc>/);
 });
+
 
 
 
