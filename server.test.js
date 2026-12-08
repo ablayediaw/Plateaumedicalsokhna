@@ -522,28 +522,29 @@ test('Local SEO (Dakar / Rufisque / Almadies 2 / Keur Massar / Sangalkam): robot
   assert.match(home.body, /<meta property="og:image" content="https:\/\/pms-sokhna\.vercel\.app\/assets\/pms\/logo-square-512\.png"\/>/);
   assert.match(home.body, /<meta name="twitter:card" content="summary_large_image"\/>/);
   assert.match(home.body, /<meta name="geo\.placename" content="Almadies 2, Rufisque, Keur Massar, Sangalkam, Dakar, Sénégal"\/>/);
-  assert.match(home.body, /<link rel="icon" href="\/favicon\.ico" sizes="any"\/>/);
-  assert.match(home.body, /<link rel="icon" type="image\/png" sizes="48x48" href="\/assets\/pms\/favicon-48x48\.png"\/>/);
-  assert.match(home.body, /<link rel="icon" type="image\/png" sizes="192x192" href="\/assets\/pms\/favicon-192x192\.png"\/>/);
+  assert.match(home.body, /<link rel="icon" href="https:\/\/pms-sokhna\.vercel\.app\/favicon\.ico" sizes="48x48"\/>/);
+  assert.match(home.body, /<link rel="icon" type="image\/png" sizes="48x48" href="https:\/\/pms-sokhna\.vercel\.app\/assets\/pms\/favicon-48x48\.png"\/>/);
+  assert.match(home.body, /<link rel="icon" type="image\/png" sizes="192x192" href="https:\/\/pms-sokhna\.vercel\.app\/assets\/pms\/favicon-192x192\.png"\/>/);
+  assert.ok(home.body.indexOf('rel="icon"') < home.body.indexOf('application/ld+json'), 'Expected favicon links near top of <head> before JSON-LD');
   assert.ok(home.body.includes(CLINIC_PROFILE.mapsShortUrl), 'Expected official Google Maps short link on homepage');
   assert.equal(home.body.includes('mcjJBpZoyTgFyvfg7'), false, 'Old Maps link should be fully replaced');
   assert.equal(home.body.includes('__PMS_SITE_ORIGIN__'), false);
+  assert.equal(home.body.includes('Zones &amp; Pôles'), false, 'Expected visible Zones & Pôles footer bar to be removed');
+  assert.equal(home.body.includes('Zones & Pôles'), false, 'Expected visible Zones & Pôles footer bar to be removed');
+  assert.match(buildRobotsTxt('https://pms-sokhna.vercel.app'), /User-agent: Googlebot-Image\nAllow: \//);
+  assert.match(buildRobotsTxt('https://pms-sokhna.vercel.app'), /User-agent: Google Favicon\nAllow: \//);
 
-  for (const page of LOCAL_SEO_PAGES) {
-    assert.ok(
-      home.body.includes(`href="/${page.slug}"`),
-      `Expected homepage footer to link to /${page.slug}`,
-    );
-  }
-
-  // All favicon & OG logo files are publicly reachable (200 OK)
+  // All favicon & logo files are publicly reachable (200 OK)
   for (const assetPath of [
     '/favicon.ico',
+    '/assets/pms/favicon.png',
     '/assets/pms/favicon-48x48.png',
     '/assets/pms/favicon-96x96.png',
     '/assets/pms/favicon-144x144.png',
     '/assets/pms/favicon-192x192.png',
     '/assets/pms/logo-square-512.png',
+    '/assets/pms/logo.webp',
+    '/assets/pms/logo-light.webp',
     '/assets/pms/og-share.jpg',
   ]) {
     const assetRes = await requestJson(baseUrl, assetPath);
@@ -637,6 +638,439 @@ test('Local SEO (Dakar / Rufisque / Almadies 2 / Keur Massar / Sangalkam): robot
   assert.equal(unsafeHtml.includes('google-site-verification'), false);
   assert.match(buildRobotsTxt('https://pms-sokhna.com'), /Sitemap: https:\/\/pms-sokhna\.com\/sitemap\.xml/);
   assert.match(buildSitemapXml('https://pms-sokhna.com'), /<loc>https:\/\/pms-sokhna\.com\/<\/loc>/);
+});
+
+test('Finance store pure billing math, official 19-service PMS & PMS Optique catalog, supplements/details, notifications, rankings, monthly P&L and CSV export', () => {
+  const {
+    createFinanceStore,
+    computeVisitFinancials,
+    buildPatientNotificationMessage,
+    formatFcfa,
+  } = require('./lib/finance-store');
+
+  assert.equal(formatFcfa(25000), '25 000 FCFA');
+
+  const calc = computeVisitFinancials(
+    [
+      { serviceName: 'Échographie', category: 'Imagerie', unitPrice: 25000, quantity: 1, details: 'Obstétricale T2' },
+      { serviceName: 'Gynécologie', category: 'Consultations', unitPrice: 20000, quantity: 1 },
+      { serviceName: 'Verres anti-lumière bleue', category: 'Suppléments', unitPrice: 15000, quantity: 1, details: 'Traitement OD/OG', isSupplement: true },
+    ],
+    5000,
+    10000,
+    30000,
+  );
+  assert.equal(calc.grossAmount, 60000);
+  assert.equal(calc.discount, 5000);
+  assert.equal(calc.totalAmount, 55000);
+  assert.equal(calc.insuranceCoverage, 10000);
+  assert.equal(calc.patientDue, 45000);
+  assert.equal(calc.amountPaid, 30000);
+  assert.equal(calc.balanceDue, 15000);
+  assert.equal(calc.paymentStatus, 'partiel');
+  assert.equal(calc.items[0].details, 'Obstétricale T2');
+  assert.equal(calc.items[0].isSupplement, false);
+  assert.equal(calc.items[2].isSupplement, true);
+  assert.equal(calc.items[2].details, 'Traitement OD/OG');
+
+  const finance = createFinanceStore({ persistToDisk: false });
+  const tariffs = finance.listTariffs();
+  // Strictly the 19 official Plateau Médical SOKHNA & PMS Optique services — no invented extra services
+  assert.equal(tariffs.length, 19);
+  const names = tariffs.map((t) => t.name);
+  assert.ok(names.includes('Médecine Générale'));
+  assert.ok(names.includes('Échographie'));
+  assert.ok(names.includes('Lunetterie médicale'));
+  assert.ok(names.includes('PMS Optique'));
+  assert.equal(names.some((n) => /ECG|Test Rapide|Soins Infirmiers|Urgence/i.test(n)), false);
+
+  const echoTariff = tariffs.find((t) => t.code === 'PMS-ECH');
+  const consGenTariff = tariffs.find((t) => t.code === 'PMS-MED');
+  const optTariff = tariffs.find((t) => t.code === 'PMS-OPT');
+  assert.ok(echoTariff && consGenTariff && optTariff);
+
+  // Visit 1: New patient doing Échographie (with inline detail) + Médecine Générale + Custom Supplement
+  const v1 = finance.recordVisit(
+    {
+      patient: { name: 'Aminata Diop', phone: '77 456 78 90', address: 'Almadies 2, Rufisque' },
+      visitDate: '2026-05-10',
+      practitioner: 'Dr Moussa Gaye (Radiologue)',
+      items: [
+        { tariffId: echoTariff.id, quantity: 1, details: 'Échographie pelvienne' },
+        { tariffId: consGenTariff.id, quantity: 1 },
+        { serviceName: 'Cliché couleur supplémentaire', category: 'Suppléments', unitPrice: 5000, quantity: 1, details: 'Impression haute définition', isSupplement: true },
+      ],
+      paymentMethod: 'wave',
+    },
+    'admin@pms.com',
+  );
+  assert.ok(v1.visit && v1.patient);
+  assert.equal(v1.patient.code, 'PMS-PAT-0001');
+  assert.equal(v1.visit.invoiceNumber, 'FAC-202605-0001');
+  assert.equal(v1.visit.totalAmount, 40000);
+  assert.equal(v1.visit.amountPaid, 40000);
+  assert.equal(v1.visit.paymentStatus, 'paye');
+
+  const notifMsg = buildPatientNotificationMessage(v1.visit);
+  assert.ok(notifMsg.includes('Aminata Diop'));
+  assert.ok(notifMsg.includes('PMS-PAT-0001'));
+  assert.ok(notifMsg.includes('Échographie (Échographie pelvienne)'));
+  assert.ok(notifMsg.includes('[Supplément] Cliché couleur supplémentaire (Impression haute définition)'));
+  assert.ok(notifMsg.includes('25 000 FCFA'));
+  assert.ok(notifMsg.includes('40 000 FCFA'));
+
+  // Visit 2 & 3: Two more consultations (so Médecine Générale is #1 most requested: 3x),
+  // plus 1 PMS Optique equipment (45 000 FCFA -> #1 highest revenue service)
+  finance.recordVisit(
+    {
+      patientId: v1.patient.id,
+      visitDate: '2026-05-11',
+      practitioner: 'Dr Idy Kébé (Médecin généraliste)',
+      items: [{ tariffId: consGenTariff.id, quantity: 2 }],
+      paymentMethod: 'especes',
+    },
+    'secretaire@pms.com',
+  );
+
+  finance.recordVisit(
+    {
+      patient: { name: 'Mamadou Fall', phone: '77 999 88 77', address: 'Keur Massar' },
+      visitDate: '2026-05-12',
+      practitioner: 'PMS Optique (Opticien)',
+      items: [{ tariffId: optTariff.id, quantity: 1, details: 'Monture titane + verres progressifs' }],
+      amountPaid: 30000,
+      paymentMethod: 'orange_money',
+    },
+    'secretaire@pms.com',
+  );
+
+  // Add an operating expense of 20 000 FCFA in 2026-05
+  const exp = finance.addExpense(
+    {
+      label: 'Réactifs glycémie et bandelettes',
+      category: 'Réactifs laboratoire',
+      amount: 20000,
+      date: '2026-05-12',
+      paymentMethod: 'especes',
+    },
+    'admin@pms.com',
+  );
+  assert.ok(exp.expense);
+
+  const analytics = finance.getAnalytics('2026-05', { pendingRdvs: 2, totalRdvs: 5, pendingQuotes: 1, totalQuotes: 2 });
+  assert.equal(analytics.kpis.totalBilled, 105000);
+  assert.equal(analytics.kpis.totalCollected, 90000);
+  assert.equal(analytics.kpis.totalPatientBalance, 15000);
+  assert.equal(analytics.kpis.totalExpenses, 20000);
+  assert.equal(analytics.kpis.netResult, 70000);
+  assert.equal(analytics.kpis.visitCount, 3);
+  assert.equal(analytics.kpis.totalActs, 6);
+  assert.equal(analytics.kpis.totalRegisteredPatients, 2);
+  assert.equal(analytics.kpis.pendingRdvs, 2);
+  assert.equal(analytics.kpis.collectionRatePct, 86);
+  assert.equal(analytics.monthlyTrend.length, 6);
+  assert.equal(analytics.monthlyTrend[5].month, '2026-05');
+  assert.equal(analytics.monthlyTrend[5].collected, 90000);
+  assert.equal(analytics.monthlyTrend[5].expenses, 20000);
+  assert.equal(analytics.monthlyTrend[5].net, 70000);
+  const may12 = analytics.dailySeries.find((d) => d.date === '2026-05-12');
+  assert.ok(may12);
+  assert.equal(may12.expenses, 20000);
+  assert.equal(may12.collected, 30000);
+  assert.equal(may12.net, 10000);
+  assert.equal(analytics.expensesByCategory[0].sharePct, 100);
+  assert.equal(analytics.unpaidVisits.length, 1);
+  assert.equal(analytics.unpaidVisits[0].patientName, 'Mamadou Fall');
+  assert.equal(analytics.unpaidVisits[0].balanceDue, 15000);
+
+  assert.equal(analytics.topRequestedService.serviceName, consGenTariff.name);
+  assert.equal(analytics.topRequestedService.count, 3);
+  assert.equal(analytics.topRevenueService.serviceName, optTariff.name);
+  assert.equal(analytics.topRevenueService.revenue, 45000);
+
+  const csv = finance.buildMonthlyCsv('2026-05');
+  assert.ok(csv.startsWith('\uFEFF'));
+  assert.ok(csv.includes('Aminata Diop'));
+  assert.ok(csv.includes('[Supplément] Cliché couleur supplémentaire'));
+  assert.ok(csv.includes('Échographie pelvienne'));
+  assert.ok(csv.includes('Réactifs glycémie et bandelettes'));
+
+  finance.resetAll('admin@pms.com');
+  const afterReset = finance.getAnalytics('2026-05');
+  assert.equal(afterReset.kpis.totalBilled, 0);
+  assert.equal(afterReset.kpis.totalRegisteredPatients, 0);
+});
+
+test('Clinic financial & patient API routes (/api/clinic/*) enforce auth, RBAC, billing, supplements, notifications, and data/ protection', async (t) => {
+  assert.equal(isBlockedPath('/data/clinic-finance.json'), true);
+
+  const auth = createAuthManager({
+    persistToDisk: false,
+    getEnv: () => ({}),
+  });
+  const claim = auth.claimInitialAdmin({
+    email: 'moussa.gaye@pms.com',
+    password: 'ClinicAdmin-2026!',
+    name: 'Dr Moussa Gaye',
+    provisionAllTeam: true,
+  });
+  assert.equal(claim.ok, true);
+
+  const lecteurCreate = auth.createTeamMember({
+    email: 'lecteur@pms.com',
+    name: 'Auditeur Lecture',
+    role: 'lecteur',
+    password: 'LecteurPass-2026!',
+  });
+  assert.equal(lecteurCreate.ok, true);
+
+  const medecinCred = claim.teamCredentials.find((c) => c.email === 'idy.kebe@pms.com');
+  assert.ok(medecinCred);
+
+  const app = createApp({ auth, persistFinance: false });
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  t.after(() => server.close());
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  const dataLeak = await requestJson(baseUrl, '/data/clinic-finance.json');
+  assert.equal(dataLeak.status, 404);
+
+  const unauthDash = await requestJson(baseUrl, '/api/clinic/dashboard');
+  assert.equal(unauthDash.status, 401);
+
+  const adminHeaders = {
+    'x-admin-pass': 'ClinicAdmin-2026!',
+    'x-admin-email': 'moussa.gaye@pms.com',
+    'X-Requested-With': 'XMLHttpRequest',
+    Origin: baseUrl,
+  };
+  const medecinHeaders = {
+    'x-admin-pass': medecinCred.password,
+    'x-admin-email': medecinCred.email,
+    'X-Requested-With': 'XMLHttpRequest',
+    Origin: baseUrl,
+  };
+  const lecteurHeaders = {
+    'x-admin-pass': 'LecteurPass-2026!',
+    'x-admin-email': 'lecteur@pms.com',
+    'X-Requested-With': 'XMLHttpRequest',
+    Origin: baseUrl,
+  };
+
+  const initDash = await requestJson(baseUrl, '/api/clinic/dashboard', { headers: adminHeaders });
+  assert.equal(initDash.status, 200);
+  assert.equal(initDash.json.analytics.kpis.totalCollected, 0);
+  assert.equal(initDash.json.tariffs.length, 19);
+  const echoTariff = initDash.json.tariffs.find((x) => x.code === 'PMS-ECH');
+  assert.ok(echoTariff);
+
+  const lecteurRead = await requestJson(baseUrl, '/api/clinic/dashboard', { headers: lecteurHeaders });
+  assert.equal(lecteurRead.status, 200);
+  const lecteurWrite = await requestJson(baseUrl, '/api/clinic/visits', {
+    method: 'POST',
+    headers: lecteurHeaders,
+    body: {
+      patient: { name: 'Test Blocked', phone: '770001122' },
+      items: [{ tariffId: echoTariff.id, quantity: 1 }],
+    },
+  });
+  assert.equal(lecteurWrite.status, 403);
+
+  const medVisit = await requestJson(baseUrl, '/api/clinic/visits', {
+    method: 'POST',
+    headers: medecinHeaders,
+    body: {
+      patient: { name: 'Ousmane Sarr', phone: '77 321 65 43', address: 'Sangalkam' },
+      practitioner: 'Dr Moussa Gaye (Radiologue)',
+      items: [
+        { tariffId: echoTariff.id, quantity: 1, details: 'Échographie abdominale' },
+      ],
+      amountPaid: 15000,
+      paymentMethod: 'wave',
+    },
+  });
+  assert.equal(medVisit.status, 201);
+  assert.equal(medVisit.json.visit.totalAmount, 25000);
+  assert.equal(medVisit.json.visit.balanceDue, 10000);
+  assert.equal(medVisit.json.visit.paymentStatus, 'partiel');
+  assert.ok(medVisit.json.visit.notificationMessage.includes('Ousmane Sarr'));
+  assert.ok(medVisit.json.visit.notificationMessage.includes('Échographie abdominale'));
+  assert.ok(medVisit.json.visit.notificationMessage.includes('25 000 FCFA'));
+
+  const medNotify = await requestJson(baseUrl, `/api/clinic/visits/${medVisit.json.visit.id}`, {
+    method: 'PATCH',
+    headers: medecinHeaders,
+    body: { markNotified: true, notifiedChannel: 'whatsapp' },
+  });
+  assert.equal(medNotify.status, 200);
+  assert.equal(medNotify.json.visit.notifiedChannel, 'whatsapp');
+
+  const medExpDenied = await requestJson(baseUrl, '/api/clinic/expenses', {
+    method: 'POST',
+    headers: medecinHeaders,
+    body: { label: 'Loyer', amount: 100000 },
+  });
+  assert.equal(medExpDenied.status, 403);
+
+  const medVoidDenied = await requestJson(baseUrl, `/api/clinic/visits/${medVisit.json.visit.id}`, {
+    method: 'PATCH',
+    headers: medecinHeaders,
+    body: { voided: true },
+  });
+  assert.equal(medVoidDenied.status, 403);
+
+  const settled = await requestJson(baseUrl, `/api/clinic/visits/${medVisit.json.visit.id}`, {
+    method: 'PATCH',
+    headers: adminHeaders,
+    body: { settleBalance: true },
+  });
+  assert.equal(settled.status, 200);
+  assert.equal(settled.json.visit.paymentStatus, 'paye');
+  assert.equal(settled.json.visit.balanceDue, 0);
+
+  const expRes = await requestJson(baseUrl, '/api/clinic/expenses', {
+    method: 'POST',
+    headers: adminHeaders,
+    body: { label: 'Gel échographie', category: 'Consommables médicaux', amount: 5000 },
+  });
+  assert.equal(expRes.status, 201);
+
+  const liveDash = await requestJson(baseUrl, '/api/clinic/dashboard?month=all', { headers: adminHeaders });
+  assert.equal(liveDash.status, 200);
+  assert.equal(liveDash.json.analytics.kpis.totalCollected, 25000);
+  assert.equal(liveDash.json.analytics.kpis.totalExpenses, 5000);
+  assert.equal(liveDash.json.analytics.kpis.netResult, 20000);
+  assert.equal(liveDash.json.analytics.topRequestedService.serviceName, echoTariff.name);
+
+  const csvRes = await requestJson(baseUrl, '/api/clinic/report.csv?month=all', { headers: adminHeaders });
+  assert.equal(csvRes.status, 200);
+  assert.match(csvRes.headers['content-type'], /text\/csv/);
+  assert.ok(csvRes.body.includes('Ousmane Sarr'));
+  assert.ok(csvRes.body.includes('Gel échographie'));
+
+  // Recording a visit without practitioner defaults to optional "Non précisé"
+  const optPracVisit = await requestJson(baseUrl, '/api/clinic/visits', {
+    method: 'POST',
+    headers: adminHeaders,
+    body: {
+      patient: { name: 'Mariama Ba', phone: '77 555 44 33' },
+      items: [{ tariffId: echoTariff.id, quantity: 1 }],
+    },
+  });
+  assert.equal(optPracVisit.status, 201);
+  assert.equal(optPracVisit.json.visit.practitioner, 'Non précisé');
+  assert.equal(optPracVisit.json.visit.amountPaid, 25000);
+});
+
+test('Team access suspend/reactivate/role-update/delete work across env-derived accounts and block revoked logins', async (t) => {
+  const app = createApp({
+    authOptions: {
+      getEnv: () => ({
+        ADMIN_EMAIL: 'moussa.gaye@pms.com',
+        ADMIN_PASSWORD: 'MasterClinicEnv-2026!',
+      }),
+    },
+    persistFinance: false,
+  });
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  t.after(() => server.close());
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  const adminLogin = await requestJson(baseUrl, '/api/admin/auth', {
+    method: 'POST',
+    headers: { Origin: baseUrl },
+    body: { email: 'moussa.gaye@pms.com', password: 'MasterClinicEnv-2026!' },
+  });
+  assert.equal(adminLogin.status, 200);
+  const adminCookie = (
+    Array.isArray(adminLogin.headers['set-cookie'])
+      ? adminLogin.headers['set-cookie'][0]
+      : adminLogin.headers['set-cookie']
+  ).split(';')[0];
+
+  const keysRes = await requestJson(baseUrl, '/api/admin/team/access-keys', {
+    method: 'POST',
+    headers: { Cookie: adminCookie, Origin: baseUrl },
+    body: {},
+  });
+  assert.equal(keysRes.status, 200);
+  const saliouCred = keysRes.json.credentials.find((c) => c.email === 'serigne.saliou.fall@pms.com');
+  const idyCred = keysRes.json.credentials.find((c) => c.email === 'idy.kebe@pms.com');
+  assert.ok(saliouCred && idyCred);
+
+  // Suspend an env-derived admin AND an env-derived doctor (previously failed with 404!)
+  for (const target of [saliouCred, idyCred]) {
+    const susp = await requestJson(baseUrl, `/api/admin/team/${encodeURIComponent(target.email)}`, {
+      method: 'PATCH',
+      headers: { Cookie: adminCookie, Origin: baseUrl },
+      body: { active: false },
+    });
+    assert.equal(susp.status, 200, `Expected 200 suspending ${target.email}`);
+    const listed = susp.json.members.find((m) => m.email === target.email);
+    assert.equal(listed.active, false);
+
+    // Login & #gestion header access blocked immediately while suspended
+    const blockedLogin = await requestJson(baseUrl, '/api/admin/auth', {
+      method: 'POST',
+      headers: { Origin: baseUrl },
+      body: { email: target.email, password: target.password },
+    });
+    assert.equal(blockedLogin.status, 401);
+
+    const blockedApi = await requestJson(baseUrl, '/api/clinic/dashboard', {
+      headers: { 'x-admin-email': target.email, 'x-admin-pass': target.password },
+    });
+    assert.equal(blockedApi.status, 401);
+  }
+
+  // Master password alias login for suspended serigne.saliou.fall is also blocked
+  const blockedAlias = await requestJson(baseUrl, '/api/admin/auth', {
+    method: 'POST',
+    headers: { Origin: baseUrl },
+    body: { email: 'serigne.saliou.fall@pms.com', password: 'MasterClinicEnv-2026!' },
+  });
+  assert.equal(blockedAlias.status, 401);
+
+  // Change role & reactivate Idy Kébé -> login returns updated role
+  const roleAndReactivate = await requestJson(baseUrl, `/api/admin/team/${encodeURIComponent(idyCred.email)}`, {
+    method: 'PATCH',
+    headers: { Cookie: adminCookie, Origin: baseUrl },
+    body: { active: true, role: 'secretaire' },
+  });
+  assert.equal(roleAndReactivate.status, 200);
+  const reLogin = await requestJson(baseUrl, '/api/admin/auth', {
+    method: 'POST',
+    headers: { Origin: baseUrl },
+    body: { email: idyCred.email, password: idyCred.password },
+  });
+  assert.equal(reLogin.status, 200);
+  assert.equal(reLogin.json.user.role, 'secretaire');
+
+  // Cannot self-suspend
+  const selfSusp = await requestJson(baseUrl, '/api/admin/team/moussa.gaye%40pms.com', {
+    method: 'PATCH',
+    headers: { Cookie: adminCookie, Origin: baseUrl },
+    body: { active: false },
+  });
+  assert.equal(selfSusp.status, 400);
+
+  // Create & delete a custom member
+  const customAdd = await requestJson(baseUrl, '/api/admin/team', {
+    method: 'POST',
+    headers: { Cookie: adminCookie, Origin: baseUrl },
+    body: { email: 'temp.stagiaire@pms.com', name: 'Stagiaire Test', role: 'lecteur' },
+  });
+  assert.equal(customAdd.status, 201);
+  const delCustom = await requestJson(baseUrl, '/api/admin/team/temp.stagiaire%40pms.com', {
+    method: 'DELETE',
+    headers: { Cookie: adminCookie, Origin: baseUrl },
+  });
+  assert.equal(delCustom.status, 200);
+  assert.equal(delCustom.json.members.some((m) => m.email === 'temp.stagiaire@pms.com'), false);
 });
 
 

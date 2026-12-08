@@ -3,6 +3,7 @@ const path = require('path');
 const express = require('express');
 const { createAuthManager, isSameOriginMutation } = require('./lib/auth');
 const { createClinicStore } = require('./lib/clinic-store');
+const { createFinanceStore } = require('./lib/finance-store');
 const {
   resolveSiteUrlFromRequest,
   buildRobotsTxt,
@@ -30,6 +31,7 @@ const BLOCKED_TOP_LEVEL = new Set([
   'api',
   'scripts',
   'public',
+  'data',
 ]);
 
 function isBlockedPath(requestPath) {
@@ -64,6 +66,13 @@ function createApp(options = {}) {
   const rootDir = typeof options === 'string' ? options : options.rootDir || ROOT_DIR;
   const auth = options.auth || createAuthManager(options.authOptions);
   const store = options.store || createClinicStore(rootDir);
+  const finance =
+    options.finance ||
+    createFinanceStore({
+      rootDir,
+      persistToDisk: options.persistFinance !== false,
+      ...(options.financeDataFile ? { dataFile: options.financeDataFile } : {}),
+    });
 
   const app = express();
   app.disable('x-powered-by');
@@ -378,7 +387,7 @@ function createApp(options = {}) {
 
   app.patch('/api/admin/team/:email', requireAdminManager, (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    const result = auth.updateMember(req.params.email, req.body || {});
+    const result = auth.updateMember(req.params.email, req.body || {}, req.adminUser.email);
     if (!result.ok) {
       return res.status(result.status || 400).json({ error: result.error });
     }
@@ -388,10 +397,167 @@ function createApp(options = {}) {
     });
   });
 
+  app.delete('/api/admin/team/:email', requireAdminManager, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const result = auth.deleteMember(req.params.email, req.adminUser.email);
+    if (!result.ok) {
+      return res.status(result.status || 400).json({ error: result.error });
+    }
+    return res.json({
+      ok: true,
+      members: auth.listTeamAccounts(),
+    });
+  });
+
   app.post('/api/admin/reset-dashboard', requireAdminManager, (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     store.resetDashboard(req.adminUser.email);
+    if (req.body?.includeFinance !== false) {
+      finance.resetAll(req.adminUser.email);
+    }
     return res.json({ ok: true, stats: store.getStats() });
+  });
+
+  // --- Clinic Operations & Financial Management Suite (/api/clinic/*) ---
+  app.get('/api/clinic/dashboard', requireClinicAccess, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const appointments = store.getAppointments();
+    const quotes = store.getQuotes();
+    const pendingRdvs = appointments.filter(
+      (a) => a.status === 'nouveau' || a.status === 'en_attente',
+    ).length;
+    const pendingQuotes = quotes.filter(
+      (q) => q.status === 'nouveau' || q.status === 'en_attente',
+    ).length;
+
+    const analytics = finance.getAnalytics(req.query.month, {
+      totalRdvs: appointments.length,
+      pendingRdvs,
+      totalQuotes: quotes.length,
+      pendingQuotes,
+    });
+
+    return res.json({
+      analytics,
+      tariffs: finance.listTariffs(),
+      practitioners: finance.PRACTITIONERS,
+      serviceCategories: finance.SERVICE_CATEGORIES,
+      expenseCategories: finance.EXPENSE_CATEGORIES,
+      paymentMethodLabels: finance.PAYMENT_METHOD_LABELS,
+      appointments,
+      quotes,
+      currentUser: req.adminUser,
+    });
+  });
+
+  app.get('/api/clinic/patients', requireClinicAccess, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ patients: finance.listPatients(req.query) });
+  });
+
+  app.get('/api/clinic/patients/:id', requireClinicAccess, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const profile = finance.getPatientProfile(req.params.id);
+    if (!profile) {
+      return res.status(404).json({ error: 'Dossier patient introuvable.' });
+    }
+    return res.json({ profile });
+  });
+
+  app.post('/api/clinic/patients', requireClinicAccess, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const result = finance.createPatient(req.body, req.adminUser.email);
+    if (result.error) return res.status(400).json({ error: result.error });
+    return res.status(201).json({ patient: result.patient });
+  });
+
+  app.patch('/api/clinic/patients/:id', requireClinicAccess, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const result = finance.updatePatient(req.params.id, req.body, req.adminUser.email);
+    if (result.notFound) return res.status(404).json({ error: 'Dossier patient introuvable.' });
+    if (result.error) return res.status(400).json({ error: result.error });
+    return res.json({ patient: result.patient });
+  });
+
+  app.get('/api/clinic/visits', requireClinicAccess, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ visits: finance.listVisits(req.query) });
+  });
+
+  app.post('/api/clinic/visits', requireClinicAccess, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const result = finance.recordVisit(req.body, req.adminUser.email);
+    if (result.error) return res.status(400).json({ error: result.error });
+    if (req.body?.sourceRdvId) {
+      store.updateAppointmentStatus(req.body.sourceRdvId, 'termine', req.adminUser.email);
+    }
+    if (req.body?.sourceQuoteId) {
+      store.updateQuoteStatus(req.body.sourceQuoteId, 'termine', req.adminUser.email);
+    }
+    return res.status(201).json({ visit: result.visit, patient: result.patient });
+  });
+
+  app.patch('/api/clinic/visits/:id', requireClinicAccess, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (
+      req.body?.voided === true &&
+      req.adminUser.role !== 'super_admin' &&
+      req.adminUser.role !== 'admin'
+    ) {
+      return res.status(403).json({ error: 'Seuls les administrateurs peuvent annuler une facture.' });
+    }
+    const result = finance.updateVisit(req.params.id, req.body, req.adminUser.email);
+    if (result.notFound) return res.status(404).json({ error: 'Passage / facture introuvable.' });
+    if (result.error) return res.status(400).json({ error: result.error });
+    return res.json({ visit: result.visit });
+  });
+
+  app.get('/api/clinic/tariffs', requireClinicAccess, (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ tariffs: finance.listTariffs() });
+  });
+
+  app.post('/api/clinic/tariffs', requireAdminManager, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const result = finance.upsertTariff(req.body, req.adminUser.email);
+    if (result.error) return res.status(400).json({ error: result.error });
+    return res.status(201).json({ tariff: result.tariff });
+  });
+
+  app.patch('/api/clinic/tariffs/:id', requireAdminManager, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const result = finance.upsertTariff({ ...req.body, id: req.params.id }, req.adminUser.email);
+    if (result.notFound) return res.status(404).json({ error: 'Tarif introuvable.' });
+    if (result.error) return res.status(400).json({ error: result.error });
+    return res.json({ tariff: result.tariff });
+  });
+
+  app.get('/api/clinic/expenses', requireClinicAccess, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ expenses: finance.listExpenses(req.query.month) });
+  });
+
+  app.post('/api/clinic/expenses', requireAdminManager, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const result = finance.addExpense(req.body, req.adminUser.email);
+    if (result.error) return res.status(400).json({ error: result.error });
+    return res.status(201).json({ expense: result.expense });
+  });
+
+  app.delete('/api/clinic/expenses/:id', requireAdminManager, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const result = finance.deleteExpense(req.params.id, req.adminUser.email);
+    if (result.notFound) return res.status(404).json({ error: 'Dépense introuvable.' });
+    return res.status(204).end();
+  });
+
+  app.get('/api/clinic/report.csv', requireClinicAccess, (req, res) => {
+    const rawMonth = String(req.query.month || 'all').replace(/[^0-9a-zA-Z_-]/g, '') || 'all';
+    const csv = finance.buildMonthlyCsv(req.query.month || 'all');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="bilan-pms-sokhna-${rawMonth}.csv"`);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).send(csv);
   });
 
   // --- Public & Espace Clinique (#gestion) appointment/quote endpoints ---

@@ -13,6 +13,9 @@ bun.lock
 .env.local
 .env.*.local
 
+# Local runtime data
+data/
+
 # AI Studio & temporary local artifacts
 .aistudio/
 .playwright-cli/

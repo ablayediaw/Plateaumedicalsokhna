@@ -9,4 +9,10 @@ Allow: /
 Disallow: /admin
 Disallow: /api/
 
+User-agent: Googlebot-Image
+Allow: /
+
+User-agent: Google Favicon
+Allow: /
+
 Sitemap: https://www.plateaumedicalsokhna.com/sitemap.xml

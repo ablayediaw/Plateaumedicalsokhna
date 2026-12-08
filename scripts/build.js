@@ -16,9 +16,11 @@ const JS_FILES_TO_CHECK = [
   'server.js',
   'lib/auth.js',
   'lib/clinic-store.js',
+  'lib/finance-store.js',
   'lib/seo.js',
   'lib/local-seo-pages.js',
   'assets/pms/admin-setup.js',
+  'assets/pms/clinic-finance-suite.js',
   'api/index.js',
   'scripts/build.js',
 ];

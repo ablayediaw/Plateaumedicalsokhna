@@ -214,8 +214,7 @@
       '.pms-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }' +
       '.pms-header-left { display: flex; align-items: center; gap: 12px; }' +
       '.pms-logo {' +
-        'width: 44px; height: 44px; border-radius: 12px; border: 1px solid #e2e8f0;' +
-        'background: #ffffff; object-fit: contain; padding: 2px; flex-shrink: 0;' +
+        'width: auto; height: 58px; max-width: 58px; object-fit: contain; flex-shrink: 0;' +
       '}' +
       '.pms-kicker {' +
         'margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.16em;' +
@@ -272,14 +271,21 @@
       '.pms-btn-danger:hover:not(:disabled) { background: #fee2e2; }' +
       '.pms-btn-sm {' +
         'padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer;' +
-        'background: #ffffff; color: #0e2a4a; font-size: 12px; font-weight: 600; white-space: nowrap;' +
+        'background: #ffffff; color: #0e2a4a; font-size: 12px; font-weight: 600; white-space: nowrap; min-height: 34px;' +
       '}' +
       '.pms-btn-sm:hover:not(:disabled) { background: #f1f5f9; }' +
-      '.pms-table-wrap { margin-top: 14px; overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 14px; }' +
+      '.pms-btn-sm:disabled { opacity: 0.48; cursor: not-allowed; }' +
+      '.pms-btn-sm-danger { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }' +
+      '.pms-btn-sm-danger:hover:not(:disabled) { background: #fee2e2; }' +
+      '.pms-select-role {' +
+        'padding: 5px 8px; font-size: 12px; font-weight: 600; color: #0e2a4a; background: #ffffff;' +
+        'border: 1px solid #cbd5e1; border-radius: 8px; min-height: 34px; max-width: 170px;' +
+      '}' +
+      '.pms-table-wrap { margin-top: 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #e2e8f0; border-radius: 14px; }' +
       '.pms-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }' +
       '.pms-table th {' +
         'background: #f8fafc; color: #475569; font-size: 11px; font-weight: 700; text-transform: uppercase;' +
-        'letter-spacing: 0.06em; padding: 10px 12px; border-bottom: 1px solid #e2e8f0;' +
+        'letter-spacing: 0.06em; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; white-space: nowrap;' +
       '}' +
       '.pms-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; color: #0f172a; }' +
       '.pms-table tr:last-child td { border-bottom: none; }' +
@@ -290,19 +296,40 @@
         'font-weight: 700; color: #0e2a4a; background: #f1f5f9; border: 1px solid #cbd5e1; white-space: nowrap;' +
         'border-radius: 8px; padding: 4px 8px; letter-spacing: 0.02em; user-select: all;' +
       '}' +
-      '.pms-status-on { display: inline-block; padding: 3px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 700; background: #dcfce7; color: #166534; }' +
-      '.pms-status-off { display: inline-block; padding: 3px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 700; background: #f1f5f9; color: #64748b; }' +
+      '.pms-status-on { display: inline-block; padding: 4px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 700; background: #dcfce7; color: #166534; white-space: nowrap; }' +
+      '.pms-status-off { display: inline-block; padding: 4px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 700; background: #fee2e2; color: #b91c1c; white-space: nowrap; }' +
       '.pms-reveal-box {' +
         'margin-top: 14px; padding: 14px; border-radius: 14px; border: 1.5px solid #0e2a4a; background: #f8fafc;' +
       '}' +
       '.pms-grid-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }' +
+      '.pms-row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }' +
       '#' + TEAM_FAB_ID + ' {' +
         'position: fixed; right: 20px; bottom: 20px; z-index: 9000; display: inline-flex; align-items: center; gap: 8px;' +
         'padding: 10px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.18); cursor: pointer;' +
         'background: #0e2a4a; color: #ffffff; font-family: Poppins, Manrope, system-ui, sans-serif;' +
         'font-size: 13px; font-weight: 700; box-shadow: 0 10px 28px rgba(14, 42, 74, 0.3); transition: background 0.15s, transform 0.15s;' +
       '}' +
-      '#' + TEAM_FAB_ID + ':hover { background: #163a63; transform: translateY(-1px); }';
+      '#' + TEAM_FAB_ID + ':hover { background: #163a63; transform: translateY(-1px); }' +
+      '@media (max-width: 640px) {' +
+        '.pms-overlay { padding: 10px; align-items: flex-end; }' +
+        '.pms-card { padding: 18px 14px; border-radius: 18px; max-height: 92dvh; }' +
+        '.pms-header { flex-wrap: wrap; }' +
+        '.pms-title { font-size: 17px; }' +
+        '.pms-actions-row { flex-direction: column; align-items: stretch; }' +
+        '.pms-actions-row > button { width: 100%; margin-left: 0 !important; }' +
+        '.pms-grid-add { grid-template-columns: 1fr; }' +
+        '.pms-table-wrap { overflow-x: hidden; }' +
+        '.pms-table thead { display: none; }' +
+        '.pms-table, .pms-table tbody { display: block; width: 100%; }' +
+        '.pms-table tr { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-bottom: 1px solid #e2e8f0; }' +
+        '.pms-table tr:last-child { border-bottom: none; }' +
+        '.pms-table td { display: block; padding: 0; border: none; width: 100%; }' +
+        '.pms-code { white-space: normal; word-break: break-all; font-size: 11.5px; }' +
+        '.pms-select-role { width: 100%; max-width: none; min-height: 38px; }' +
+        '.pms-row-actions { width: 100%; }' +
+        '.pms-row-actions .pms-btn-sm { flex: 1 1 auto; min-height: 36px; text-align: center; }' +
+        '#' + TEAM_FAB_ID + ' { right: 12px; bottom: 12px; font-size: 12px; padding: 9px 13px; }' +
+      '}';
     document.head.appendChild(style);
   }
 
@@ -843,6 +870,8 @@
     overlay.appendChild(card);
     document.body.appendChild(overlay);
 
+    var currentUserEmail = '';
+
     function showBanner(msg, isError) {
       statusBanner.textContent = msg;
       statusBanner.className = isError ? 'pms-error' : 'pms-success';
@@ -889,9 +918,11 @@
       var tbody = document.createElement('tbody');
       members.forEach(function (m) {
         var tr = document.createElement('tr');
+        var isProtectedEnvRoot = m.source === 'env';
+        var isSelf = Boolean(currentUserEmail && m.email && m.email.toLowerCase() === currentUserEmail.toLowerCase());
 
         var tdN = document.createElement('td');
-        tdN.appendChild(createEl('span', 'pms-name', m.name));
+        tdN.appendChild(createEl('span', 'pms-name', m.name + (isSelf ? ' (Vous)' : '')));
         if (m.title) tdN.appendChild(createEl('span', 'pms-sub', m.title));
         tr.appendChild(tdN);
 
@@ -899,20 +930,62 @@
         tdE.appendChild(createEl('span', 'pms-code', m.email));
         tr.appendChild(tdE);
 
-        tr.appendChild(createEl('td', '', ROLE_LABELS[m.role] || m.role));
+        var tdR = document.createElement('td');
+        if (isProtectedEnvRoot) {
+          tdR.textContent = ROLE_LABELS[m.role] || m.role;
+        } else {
+          var roleSel = createEl('select', 'pms-select-role');
+          roleSel.setAttribute('aria-label', 'Rôle de ' + m.name);
+          ['super_admin', 'admin', 'secretaire', 'medecin', 'lecteur'].forEach(function (rk) {
+            var opt = document.createElement('option');
+            opt.value = rk;
+            opt.textContent = ROLE_LABELS[rk] || rk;
+            if (m.role === rk) opt.selected = true;
+            roleSel.appendChild(opt);
+          });
+          roleSel.addEventListener('change', function () {
+            var nextRole = roleSel.value;
+            roleSel.disabled = true;
+            fetch('/api/admin/team/' + encodeURIComponent(m.email), {
+              method: 'PATCH',
+              credentials: 'same-origin',
+              headers: getAdminRequestHeaders(true),
+              body: JSON.stringify({ role: nextRole }),
+            })
+              .then(function (r) {
+                return r.json().then(function (d) {
+                  return { ok: r.ok, data: d };
+                });
+              })
+              .then(function (res) {
+                roleSel.disabled = false;
+                if (!res.ok) {
+                  showBanner(res.data.error || 'Impossible de modifier le rôle.', true);
+                  roleSel.value = m.role;
+                  return;
+                }
+                showBanner('Rôle mis à jour pour ' + m.name + ' : ' + (ROLE_LABELS[nextRole] || nextRole) + '.', false);
+                if (Array.isArray(res.data.members)) renderMembers(res.data.members);
+              })
+              .catch(function () {
+                roleSel.disabled = false;
+                roleSel.value = m.role;
+                showBanner('Erreur réseau.', true);
+              });
+          });
+          tdR.appendChild(roleSel);
+        }
+        tr.appendChild(tdR);
 
         var tdS = document.createElement('td');
-        tdS.appendChild(
-          createEl('span', m.active ? 'pms-status-on' : 'pms-status-off', m.active ? 'Actif' : 'Inactif')
-        );
+        var statusText = m.active ? 'Actif' : m.hasPassword ? 'Suspendu' : 'Inactif';
+        tdS.appendChild(createEl('span', m.active ? 'pms-status-on' : 'pms-status-off', statusText));
         tr.appendChild(tdS);
 
         var tdA = document.createElement('td');
-        var actWrap = createEl('div');
-        actWrap.style.display = 'flex';
-        actWrap.style.gap = '6px';
+        var actWrap = createEl('div', 'pms-row-actions');
 
-        if (m.source !== 'env') {
+        if (!isProtectedEnvRoot) {
           var keyBtn = createEl('button', 'pms-btn-sm', m.hasPassword ? 'Nouvelle clé' : 'Activer');
           keyBtn.type = 'button';
           keyBtn.addEventListener('click', function () {
@@ -940,6 +1013,7 @@
                   'Partagez cette clé unique avec ' + m.name + ' :'
                 );
                 if (Array.isArray(res.data.members)) renderMembers(res.data.members);
+                ensureTeamFab();
               })
               .catch(function () {
                 keyBtn.disabled = false;
@@ -948,16 +1022,22 @@
           });
           actWrap.appendChild(keyBtn);
 
-          if (m.hasPassword) {
-            var toggleBtn = createEl('button', 'pms-btn-sm', m.active ? 'Suspendre' : 'Réactiver');
+          if (m.hasPassword || !m.active) {
+            var toggleLabel = m.active ? 'Suspendre' : 'Réactiver';
+            var toggleBtn = createEl('button', 'pms-btn-sm' + (m.active ? '' : ''), toggleLabel);
             toggleBtn.type = 'button';
+            if (isSelf && m.active) {
+              toggleBtn.disabled = true;
+              toggleBtn.title = 'Vous ne pouvez pas suspendre votre propre compte connecté';
+            }
             toggleBtn.addEventListener('click', function () {
               toggleBtn.disabled = true;
+              var nextActive = !m.active;
               fetch('/api/admin/team/' + encodeURIComponent(m.email), {
                 method: 'PATCH',
                 credentials: 'same-origin',
                 headers: getAdminRequestHeaders(true),
-                body: JSON.stringify({ active: !m.active }),
+                body: JSON.stringify({ active: nextActive }),
               })
                 .then(function (r) {
                   return r.json().then(function (d) {
@@ -970,16 +1050,57 @@
                     showBanner(res.data.error || 'Impossible de modifier ce compte.', true);
                     return;
                   }
+                  showBanner(
+                    nextActive
+                      ? 'Accès réactivé pour ' + m.name + '.'
+                      : 'Compte de ' + m.name + ' suspendu.',
+                    false
+                  );
                   if (Array.isArray(res.data.members)) renderMembers(res.data.members);
+                  ensureTeamFab();
                 })
                 .catch(function () {
                   toggleBtn.disabled = false;
+                  showBanner('Erreur réseau lors de la modification du compte.', true);
                 });
             });
             actWrap.appendChild(toggleBtn);
           }
+
+          if (m.isDirectoryMember === false && !isSelf) {
+            var delBtn = createEl('button', 'pms-btn-sm pms-btn-sm-danger', 'Supprimer');
+            delBtn.type = 'button';
+            delBtn.addEventListener('click', function () {
+              delBtn.disabled = true;
+              fetch('/api/admin/team/' + encodeURIComponent(m.email), {
+                method: 'DELETE',
+                credentials: 'same-origin',
+                headers: getAdminRequestHeaders(false),
+              })
+                .then(function (r) {
+                  return r.json().then(function (d) {
+                    return { ok: r.ok, data: d };
+                  });
+                })
+                .then(function (res) {
+                  delBtn.disabled = false;
+                  if (!res.ok) {
+                    showBanner(res.data.error || 'Impossible de supprimer ce compte.', true);
+                    return;
+                  }
+                  showBanner('Compte supprimé : ' + m.name + '.', false);
+                  if (Array.isArray(res.data.members)) renderMembers(res.data.members);
+                  ensureTeamFab();
+                })
+                .catch(function () {
+                  delBtn.disabled = false;
+                  showBanner('Erreur réseau.', true);
+                });
+            });
+            actWrap.appendChild(delBtn);
+          }
         } else {
-          actWrap.appendChild(createEl('span', 'pms-sub', 'Configuré via Secrets'));
+          actWrap.appendChild(createEl('span', 'pms-sub', 'Compte principal (Secrets)'));
         }
 
         tdA.appendChild(actWrap);
@@ -1006,6 +1127,9 @@
           if (!res.ok) {
             showBanner(res.data.error || 'Impossible de charger les comptes.', true);
             return;
+          }
+          if (res.data.currentUser && res.data.currentUser.email) {
+            currentUserEmail = String(res.data.currentUser.email);
           }
           renderMembers(res.data.members || []);
         })
@@ -1228,7 +1352,7 @@
   }
 
   function ensureTeamFab() {
-    if (!isTargetView() || !isUserLoggedInView()) {
+    if (!isTargetView() || !isUserLoggedInView() || document.getElementById('pms-clinic-suite-root')) {
       removeById(TEAM_FAB_ID);
       return;
     }
@@ -1343,6 +1467,9 @@
     removeById(TEAM_FAB_ID);
     removeById(TEAM_MODAL_ID);
     removeById(OVERLAY_ID);
+    removeById('pms-clinic-suite-root');
+    removeById('pms-clinic-admin-launcher');
+    if (document.body) document.body.classList.remove('pcs-suite-active');
 
     try {
       return fetch('/api/admin/auth', {
@@ -1440,6 +1567,7 @@
   try {
     window.__pmsCloseSpace = closeSpace;
     window.__pmsLogoutClinic = logoutClinicImmediately;
+    window.__pmsOpenTeamManager = openTeamManagerModal;
   } catch (_e) {}
 
   function handleHashChange() {
