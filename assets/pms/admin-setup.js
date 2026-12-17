@@ -1537,9 +1537,35 @@
     }
   }
 
+  function flushClinicSyncOnly(reason) {
+    try {
+      if (typeof window.__pmsFlushClinicData === 'function') {
+        return window.__pmsFlushClinicData({ reason: reason || 'exit' });
+      }
+    } catch (_e) {}
+    return null;
+  }
+
+  function flushAndLogoutClinic(reason) {
+    var p = flushClinicSyncOnly(reason);
+    if (p && typeof p.then === 'function') {
+      return Promise.race([
+        p,
+        new Promise(function (resolve) {
+          window.setTimeout(resolve, 1600);
+        }),
+      ])
+        .catch(function () {})
+        .then(function () {
+          return logoutClinicImmediately();
+        });
+    }
+    return logoutClinicImmediately();
+  }
+
   function closeSpace(space) {
     if (space === 'gestion') {
-      logoutClinicImmediately();
+      flushAndLogoutClinic('closeSpace');
     }
     var saved = savedReturnPosition[space];
     savedReturnPosition[space] = null;
@@ -1589,7 +1615,7 @@
       }
 
       if (prev === '#gestion' && nextHash !== '#gestion') {
-        logoutClinicImmediately();
+        flushAndLogoutClinic('hashchange');
         if (nextHash === '' || nextHash === '#accueil') {
           var savedG = savedReturnPosition.gestion;
           savedReturnPosition.gestion = null;
@@ -1648,7 +1674,7 @@
         return;
       }
 
-      // Leaving /admin via a site link (e.g., "Voir le site") -> log out immediately before navigating
+      // Leaving /admin via a site link (e.g., "Voir le site") -> flush pending writes then log out immediately
       var isRootSiteLink = href === '/' || href === './' || href === '/index.html';
       if (
         href &&
@@ -1670,14 +1696,15 @@
           done = true;
           window.location.href = href;
         };
-        window.setTimeout(go, 400);
-        logoutClinicImmediately().finally(go);
+        window.setTimeout(go, 1200);
+        flushAndLogoutClinic('admin-leave').finally(go);
       }
     },
     true
   );
 
   window.addEventListener('pagehide', function () {
+    flushClinicSyncOnly('pagehide');
     if (isInternalReload) return;
     if (isAdminRoute() || isGestionHash()) {
       logoutClinicImmediately();

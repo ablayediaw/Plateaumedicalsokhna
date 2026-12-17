@@ -64,8 +64,19 @@ function isBlockedPath(requestPath) {
 
 function createApp(options = {}) {
   const rootDir = typeof options === 'string' ? options : options.rootDir || ROOT_DIR;
-  const auth = options.auth || createAuthManager(options.authOptions);
-  const store = options.store || createClinicStore(rootDir);
+  const authOptions = { ...(options.authOptions || {}) };
+  if (options.persistAuth && !authOptions.dataFile) {
+    authOptions.persistToDisk = true;
+    authOptions.rootDir = authOptions.rootDir || rootDir;
+  }
+  const auth = options.auth || createAuthManager(authOptions);
+  const store =
+    options.store ||
+    createClinicStore({
+      rootDir,
+      persistToDisk: Boolean(options.persistClinic || options.clinicDataFile),
+      ...(options.clinicDataFile ? { dataFile: options.clinicDataFile } : {}),
+    });
   const finance =
     options.finance ||
     createFinanceStore({
@@ -107,11 +118,14 @@ function createApp(options = {}) {
   });
 
   const jsonParser = express.json({ limit: '100kb' });
+  const syncJsonParser = express.json({ limit: '2mb' });
   app.use((req, res, next) => {
+    const isSyncRoute = req.path === '/api/clinic/sync';
+    const maxBytes = isSyncRoute ? 2 * 1024 * 1024 : 102400;
     if (req.body !== undefined) {
       if (typeof req.body === 'string') {
         const trimmed = req.body.trim();
-        if (trimmed && Buffer.byteLength(trimmed, 'utf8') <= 102400) {
+        if (trimmed && Buffer.byteLength(trimmed, 'utf8') <= maxBytes) {
           try {
             req.body = JSON.parse(trimmed);
           } catch {
@@ -124,7 +138,7 @@ function createApp(options = {}) {
       }
       if (Buffer.isBuffer(req.body)) {
         const str = req.body.toString('utf8').trim();
-        if (str && req.body.length <= 102400) {
+        if (str && req.body.length <= maxBytes) {
           try {
             req.body = JSON.parse(str);
           } catch {
@@ -139,7 +153,7 @@ function createApp(options = {}) {
         return next();
       }
     }
-    return jsonParser(req, res, next);
+    return (isSyncRoute ? syncJsonParser : jsonParser)(req, res, next);
   });
 
   const notFoundPage = path.join(rootDir, '404.html');
@@ -415,7 +429,7 @@ function createApp(options = {}) {
     if (req.body?.includeFinance !== false) {
       finance.resetAll(req.adminUser.email);
     }
-    return res.json({ ok: true, stats: store.getStats() });
+    return res.json({ ok: true, stats: store.getStats(), lastResetAt: finance.getLastResetAt() });
   });
 
   // --- Clinic Operations & Financial Management Suite (/api/clinic/*) ---
@@ -439,6 +453,7 @@ function createApp(options = {}) {
 
     return res.json({
       analytics,
+      lastResetAt: finance.getLastResetAt(),
       tariffs: finance.listTariffs(),
       practitioners: finance.PRACTITIONERS,
       serviceCategories: finance.SERVICE_CATEGORIES,
@@ -447,6 +462,37 @@ function createApp(options = {}) {
       appointments,
       quotes,
       currentUser: req.adminUser,
+    });
+  });
+
+  app.post('/api/clinic/sync', requireClinicAccess, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const result = finance.syncSnapshot(req.body || {}, req.adminUser.email);
+    const month = typeof req.body?.month === 'string' ? req.body.month : undefined;
+    const appointments = store.getAppointments();
+    const quotes = store.getQuotes();
+    const pendingRdvs = appointments.filter(
+      (a) => a.status === 'nouveau' || a.status === 'en_attente' || a.status === 'pending',
+    ).length;
+    const pendingQuotes = quotes.filter(
+      (q) => q.status === 'nouveau' || q.status === 'en_attente' || q.status === 'pending',
+    ).length;
+
+    const analytics = finance.getAnalytics(month, {
+      totalRdvs: appointments.length,
+      pendingRdvs,
+      totalQuotes: quotes.length,
+      pendingQuotes,
+    });
+
+    return res.json({
+      ok: true,
+      ...result,
+      analytics,
+      patients: finance.listPatients({}),
+      visits: finance.listVisits({ month: month || 'all' }),
+      expenses: finance.listExpenses(month || 'all'),
+      tariffs: finance.listTariffs(),
     });
   });
 
@@ -752,7 +798,7 @@ function createApp(options = {}) {
 }
 
 if (require.main === module) {
-  const app = createApp();
+  const app = createApp({ persistAuth: true, persistClinic: true, persistFinance: true });
   app.listen(PORT, HOST, () => {
     console.log(`Server listening on http://${HOST}:${PORT}`);
   });

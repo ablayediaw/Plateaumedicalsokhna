@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { createApp, isBlockedPath } = require('./server');
 const { TEAM_DIRECTORY, createAuthManager, hashPassword, verifyPasswordHash } = require('./lib/auth');
 
@@ -1073,6 +1076,290 @@ test('Team access suspend/reactivate/role-update/delete work across env-derived 
   assert.equal(delCustom.json.members.some((m) => m.email === 'temp.stagiaire@pms.com'), false);
 });
 
+test('Immediate disk persistence survives full server restart across auth, clinic ops, patients, receipts, and expenses', async (t) => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pms-persist-'));
+  t.after(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
 
+  const authDataFile = path.join(tmpDir, 'clinic-auth.json');
+  const clinicDataFile = path.join(tmpDir, 'clinic-ops.json');
+  const financeDataFile = path.join(tmpDir, 'clinic-finance.json');
 
+  const appConfig = () => ({
+    authOptions: {
+      dataFile: authDataFile,
+      persistToDisk: true,
+      getEnv: () => ({}),
+    },
+    persistAuth: true,
+    clinicDataFile,
+    persistClinic: true,
+    financeDataFile,
+    persistFinance: true,
+  });
 
+  // Instance 1: claim admin, suspend member, add appointment, create visit receipt + expense
+  const app1 = createApp(appConfig());
+  const server1 = await new Promise((resolve) => {
+    const s = app1.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  t.after(() => {
+    server1.closeAllConnections?.();
+    server1.close();
+  });
+  const baseUrl1 = `http://127.0.0.1:${server1.address().port}`;
+
+  const claimRes = await requestJson(baseUrl1, '/api/admin/setup', {
+    method: 'POST',
+    headers: { Origin: baseUrl1 },
+    body: { password: 'RestartSafePassword2026!' },
+  });
+  assert.equal(claimRes.status, 200);
+
+  const loginRes = await requestJson(baseUrl1, '/api/admin/auth', {
+    method: 'POST',
+    headers: { Origin: baseUrl1 },
+    body: { email: 'moussa.gaye@pms.com', password: 'RestartSafePassword2026!' },
+  });
+  assert.equal(loginRes.status, 200);
+  const adminHeaders = {
+    Origin: baseUrl1,
+    'x-admin-email': 'moussa.gaye@pms.com',
+    'x-admin-pass': 'RestartSafePassword2026!',
+  };
+
+  // Provision team keys & suspend one member
+  const provRes = await requestJson(baseUrl1, '/api/admin/team/provision-all', {
+    method: 'POST',
+    headers: adminHeaders,
+    body: { rotateAll: true },
+  });
+  assert.equal(provRes.status, 200);
+  const idyCred = provRes.json.credentials.find((c) => c.email === 'idy.kebe@pms.com');
+  assert.ok(idyCred);
+
+  const suspRes = await requestJson(baseUrl1, `/api/admin/team/${encodeURIComponent(idyCred.email)}`, {
+    method: 'PATCH',
+    headers: adminHeaders,
+    body: { active: false },
+  });
+  assert.equal(suspRes.status, 200);
+
+  // Add appointment + visit + expense
+  const rdvRes = await requestJson(baseUrl1, '/api/appointments', {
+    method: 'POST',
+    body: { name: 'Khadija Fall', phone: '77 444 88 99', specialty: 'Cardiologie' },
+  });
+  assert.equal(rdvRes.status, 201);
+
+  const dash1 = await requestJson(baseUrl1, '/api/clinic/dashboard?month=all', { headers: adminHeaders });
+  assert.equal(dash1.status, 200);
+  const tariff = dash1.json.tariffs.find((x) => x.active);
+  assert.ok(tariff);
+
+  const visitRes = await requestJson(baseUrl1, '/api/clinic/visits', {
+    method: 'POST',
+    headers: adminHeaders,
+    body: {
+      patient: { name: 'Khadija Fall', phone: '77 444 88 99', address: 'Rufisque' },
+      items: [{ tariffId: tariff.id, quantity: 1, details: 'Bilan complet' }],
+      paymentMethod: 'wave',
+    },
+  });
+  assert.equal(visitRes.status, 201);
+
+  const expRes = await requestJson(baseUrl1, '/api/clinic/expenses', {
+    method: 'POST',
+    headers: adminHeaders,
+    body: { label: 'Papeterie reçus', amount: 3500, category: 'Fournitures de bureau' },
+  });
+  assert.equal(expRes.status, 201);
+
+  server1.closeAllConnections?.();
+  await new Promise((resolve) => server1.close(resolve));
+
+  // Instance 2: fresh app reading the exact same JSON files
+  const app2 = createApp(appConfig());
+  const server2 = await new Promise((resolve) => {
+    const s = app2.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  t.after(() => {
+    server2.closeAllConnections?.();
+    server2.close();
+  });
+  const baseUrl2 = `http://127.0.0.1:${server2.address().port}`;
+
+  // Suspended member remains blocked after restart
+  const blockedLogin = await requestJson(baseUrl2, '/api/admin/auth', {
+    method: 'POST',
+    headers: { Origin: baseUrl2 },
+    body: { email: idyCred.email, password: idyCred.password },
+  });
+  assert.equal(blockedLogin.status, 401);
+
+  // All clinic records & financials survived restart
+  const dash2 = await requestJson(baseUrl2, '/api/clinic/dashboard?month=all', { headers: adminHeaders });
+  assert.equal(dash2.status, 200);
+  assert.equal(dash2.json.appointments.some((a) => a.name === 'Khadija Fall'), true);
+  assert.equal(dash2.json.analytics.kpis.totalCollected, tariff.price);
+  assert.equal(dash2.json.analytics.kpis.totalExpenses, 3500);
+
+  const visits2 = await requestJson(baseUrl2, '/api/clinic/visits?month=all', { headers: adminHeaders });
+  assert.equal(visits2.status, 200);
+  assert.equal(visits2.json.visits.length, 1);
+  assert.equal(visits2.json.visits[0].invoiceNumber, visitRes.json.visit.invoiceNumber);
+
+  const patients2 = await requestJson(baseUrl2, '/api/clinic/patients', { headers: adminHeaders });
+  assert.equal(patients2.status, 200);
+  assert.equal(patients2.json.patients.length, 1);
+  assert.equal(patients2.json.patients[0].code, visitRes.json.patient.code);
+});
+
+test('POST /api/clinic/sync restores missing snapshots idempotently and rejects stale snapshots after reset', async (t) => {
+  const app = createApp({
+    authOptions: {
+      getEnv: () => ({
+        ADMIN_EMAIL: 'moussa.gaye@pms.com',
+        ADMIN_PASSWORD: 'SyncSnapshotPassword2026!',
+      }),
+    },
+    persistFinance: false,
+  });
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  t.after(() => {
+    server.closeAllConnections?.();
+    server.close();
+  });
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const adminHeaders = {
+    Origin: baseUrl,
+    'x-admin-email': 'moussa.gaye@pms.com',
+    'x-admin-pass': 'SyncSnapshotPassword2026!',
+  };
+
+  const oldTs = new Date(Date.now() - 5000).toISOString();
+  const snapshot = {
+    savedAt: oldTs,
+    patients: [
+      {
+        id: 'pat_sync_1',
+        code: 'PMS-PAT-0012',
+        name: 'Cheikh Diouf',
+        phone: '77 999 11 22',
+        address: 'Almadies 2',
+      },
+    ],
+    visits: [
+      {
+        id: 'vis_sync_1',
+        invoiceNumber: 'FAC-2026-0018',
+        patientId: 'pat_sync_1',
+        patientCode: 'PMS-PAT-0012',
+        patientName: 'Cheikh Diouf',
+        patientPhone: '77 999 11 22',
+        visitDate: '2026-12-10',
+        practitioner: 'Non précisé',
+        items: [
+          {
+            serviceCode: 'PMS-MG',
+            serviceName: 'Médecine Générale',
+            category: 'Consultations',
+            unitPrice: 5000,
+            quantity: 1,
+          },
+        ],
+        amountPaid: 5000,
+        paymentMethod: 'especes',
+      },
+    ],
+    expenses: [
+      {
+        id: 'exp_sync_1',
+        date: '2026-12-10',
+        label: 'Achat gants',
+        category: 'Consommables médicaux',
+        amount: 2000,
+        paymentMethod: 'especes',
+      },
+    ],
+  };
+
+  // First sync restores records
+  const sync1 = await requestJson(baseUrl, '/api/clinic/sync', {
+    method: 'POST',
+    headers: adminHeaders,
+    body: snapshot,
+  });
+  assert.equal(sync1.status, 200);
+  assert.equal(sync1.json.synced.patients, 1);
+  assert.equal(sync1.json.synced.visits, 1);
+  assert.equal(sync1.json.synced.expenses, 1);
+  assert.equal(sync1.json.analytics.kpis.totalCollected, 5000);
+
+  // Second identical sync is idempotent
+  const sync2 = await requestJson(baseUrl, '/api/clinic/sync', {
+    method: 'POST',
+    headers: adminHeaders,
+    body: snapshot,
+  });
+  assert.equal(sync2.status, 200);
+  assert.equal(sync2.json.synced.patients, 0);
+  assert.equal(sync2.json.synced.visits, 0);
+  assert.equal(sync2.json.synced.expenses, 0);
+
+  // Next natural patient & invoice respect restored sequences (> 12 and > 18)
+  const nextVisit = await requestJson(baseUrl, '/api/clinic/visits', {
+    method: 'POST',
+    headers: adminHeaders,
+    body: {
+      patient: { name: 'Ndeye Ndiaye', phone: '77 111 22 33' },
+      items: [
+        {
+          serviceCode: 'PMS-MG',
+          serviceName: 'Médecine Générale',
+          category: 'Consultations',
+          unitPrice: 5000,
+          quantity: 1,
+        },
+      ],
+    },
+  });
+  assert.equal(nextVisit.status, 201);
+  assert.equal(nextVisit.json.patient.code, 'PMS-PAT-0013');
+  assert.match(nextVisit.json.visit.invoiceNumber, /-0019$/);
+
+  // Admin resets dashboard -> older snapshot is ignored!
+  const resetRes = await requestJson(baseUrl, '/api/admin/reset-dashboard', {
+    method: 'POST',
+    headers: adminHeaders,
+    body: {},
+  });
+  assert.equal(resetRes.status, 200);
+  assert.ok(resetRes.json.lastResetAt);
+
+  const staleSync = await requestJson(baseUrl, '/api/clinic/sync', {
+    method: 'POST',
+    headers: adminHeaders,
+    body: snapshot,
+  });
+  assert.equal(staleSync.status, 200);
+  assert.equal(staleSync.json.ignoredStale, true);
+  assert.equal(staleSync.json.patients.length, 0);
+});
+
+test('Thermal receipt (ticket de caisse) embeds permanent full-color original logo.webp and targets Epson TM-T20II 80mm/58mm with sync print', () => {
+  const suiteCode = fs.readFileSync(path.join(__dirname, 'assets', 'pms', 'clinic-finance-suite.js'), 'utf8');
+  const expectedLogoDataUri = `data:image/webp;base64,${fs.readFileSync(path.join(__dirname, 'assets', 'pms', 'logo.webp')).toString('base64')}`;
+  assert.match(suiteCode, /TICKET DE CAISSE/);
+  assert.match(suiteCode, /Epson TM-T20II/);
+  assert.match(suiteCode, /size:\s*'\s*\+\s*pageRollMm\s*\+\s*' auto; margin: 2mm 3mm;/);
+  assert.match(suiteCode, /width:\s*'\s*\+\s*printableMm/);
+  assert.ok(suiteCode.includes("'72mm'") && suiteCode.includes("'48mm'"));
+  assert.ok(suiteCode.includes(expectedLogoDataUri), 'Expected exact original color logo.webp embedded permanently as data URI');
+  assert.equal(/grayscale\(/i.test(suiteCode), false, 'Logo must remain in full original color without grayscale filters');
+  assert.ok(suiteCode.includes('executeDirectPrint'));
+  assert.ok(suiteCode.includes('window.print()'));
+});
