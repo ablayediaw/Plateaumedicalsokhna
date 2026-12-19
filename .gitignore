@@ -21,3 +21,6 @@ data/
 .playwright-cli/
 *.log
 .DS_Store
+
+# Fiche des accès générée localement
+ACCES-EQUIPE.txt

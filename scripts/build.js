@@ -14,20 +14,26 @@ const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 
 const JS_FILES_TO_CHECK = [
   'server.js',
-  'lib/auth.js',
-  'lib/clinic-store.js',
-  'lib/finance-store.js',
+  'lib/api.js',
+  'lib/audit.js',
+  'lib/auth-service.js',
+  'lib/clinic-service.js',
+  'lib/db.js',
+  'lib/permissions.js',
+  'lib/schema.js',
+  'lib/security.js',
   'lib/seo.js',
   'lib/local-seo-pages.js',
-  'assets/pms/admin-setup.js',
-  'assets/pms/clinic-finance-suite.js',
   'api/index.js',
   'scripts/build.js',
 ];
 
+// Interface de l'espace clinique (modules ES, vérifiés séparément).
+const ADMIN_JS_DIR = 'admin/js';
+
 const STATIC_ENTRIES = [
   'index.html',
-  'admin.html',
+  'admin',
   '404.html',
   'favicon.ico',
   'robots.txt',
@@ -40,6 +46,18 @@ const STATIC_ENTRIES = [
 for (const rel of JS_FILES_TO_CHECK) {
   const fullPath = path.join(ROOT_DIR, rel);
   execFileSync(process.execPath, ['-c', fullPath], { stdio: 'inherit' });
+}
+(function checkAdminModules(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) checkAdminModules(full);
+    else if (entry.name.endsWith('.js')) execFileSync(process.execPath, ['--check', full], { stdio: 'inherit' });
+  }
+})(path.join(ROOT_DIR, ADMIN_JS_DIR));
+
+if (process.argv.includes('--check-only')) {
+  console.log('Vérification syntaxique : OK');
+  process.exit(0);
 }
 
 fs.rmSync(PUBLIC_DIR, { recursive: true, force: true });

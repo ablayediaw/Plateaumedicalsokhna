@@ -3,16 +3,20 @@
   "version": "1.0.0",
   "private": true,
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.12.0"
   },
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
     "build": "node scripts/build.js",
-    "lint": "node -c server.js && node -c lib/auth.js && node -c lib/clinic-store.js && node -c lib/finance-store.js && node -c lib/seo.js && node -c lib/local-seo-pages.js && node -c assets/pms/admin-setup.js && node -c assets/pms/clinic-finance-suite.js && node -c api/index.js && node -c scripts/build.js",
-    "test": "node --test server.test.js"
+    "lint": "node scripts/build.js --check-only",
+    "test": "node --test tests/",
+    "demo": "node scripts/demo.js"
   },
   "dependencies": {
-    "express": "^5.3.0"
+    "@electric-sql/pglite": "^0.6.3",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "qrcode-generator": "^2.0.4"
   }
 }
