@@ -16,7 +16,7 @@ export default async function passageView({ route }) {
   const state = {
     mode: canCreatePatient ? 'nouveau' : 'existant',
     patient: null, // fiche existante choisie (ou créée à la validation)
-    draft: { lastName: '', firstName: '', phone: '', sex: '', birthDate: '', address: '' },
+    draft: { lastName: '', firstName: '', phone: '', sex: '', age: '', address: '' },
     lines: [],
     insured: false,
     insurer: '',
@@ -121,7 +121,7 @@ export default async function passageView({ route }) {
       field('Prénom', bind('firstName', { placeholder: 'Ex : Aminata' }), { required: true }),
       field('Téléphone', bind('phone', { type: 'tel', placeholder: 'Ex : 77 123 45 67', inputmode: 'tel' }), { required: true }),
       field('Sexe', sexSeg),
-      field('Date de naissance', bind('birthDate', { type: 'date' })),
+      field('Âge (ans)', bind('age', { type: 'number', min: 0, max: 120, inputmode: 'numeric', placeholder: 'Ex : 34' })),
       field('Quartier / adresse', bind('address', { placeholder: 'Almadies 2, Rufisque, Keur Massar…' }))));
   }
   s1.body.append(patientBox);
@@ -134,7 +134,7 @@ export default async function passageView({ route }) {
         go('hospitalisation', { admit: state.patient.id });
       } }, icon('bed', 'sm'), 'Hospitaliser')
     : null;
-  const s2 = section(2, 'Les services demandés', { right: hospBtn });
+  const s2 = section(2, 'Service(s) demandé(s)', { right: hospBtn });
   const cats = [...new Set(tariffs.map((t) => t.category))];
   let cat = '';
   const search = input({ placeholder: 'Rechercher un service (échographie, radio, consultation…)', class: 'input' });

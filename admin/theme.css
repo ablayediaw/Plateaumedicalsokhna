@@ -563,3 +563,11 @@ html[data-theme] .topbar .page-title { flex: 1 1 auto; min-width: 120px; }
   .kpis-4 .kpi .k-value { font-size: 19px; }
   .period-range input { min-width: 0; flex: 1 1 130px; }
 }
+
+/* ---------- Sélection multiple (suppression, corbeille) ---------- */
+.select-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 14px; margin: 0 0 10px; border-radius: 12px; background: var(--danger-bg, rgba(220, 38, 38, 0.08)); border: 1px solid var(--line-strong); position: sticky; top: 72px; z-index: 5; }
+.select-bar.hidden { display: none; }
+.select-bar > b { font-size: 13.5px; margin-right: 4px; }
+.table th.sel, .table td.sel { width: 38px; padding-right: 0; text-align: center; cursor: pointer; }
+.table th.sel input, .table td.sel input { width: 17px; height: 17px; cursor: pointer; accent-color: var(--danger); }
+.table tr.selected td { background: var(--danger-bg, rgba(220, 38, 38, 0.07)); }

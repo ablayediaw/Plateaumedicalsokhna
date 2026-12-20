@@ -29,6 +29,7 @@ const VIEWS = {
 // Variantes d'écran présentées comme des entrées de menu distinctes (comme dans l'espace d'origine).
 const VARIANTS = {};
 function navKey(r) {
+  if (r.name === 'compte' && store.me && store.me.supervisor) return 'supervision';
   if (r.name === 'patient' || r.name === 'consultation') return 'patients';
   for (const [k, v] of Object.entries(VARIANTS)) if (r.name === v.route && r.params.tab === v.tab) return k;
   return r.name;
@@ -69,7 +70,7 @@ const NAV = [
       { route: 'finances', label: 'Bilan & finances', icon: 'chart', module: 'finances' },
       { route: 'parametres', label: 'Paramètres & tarifs', icon: 'settings', module: 'parametres' },
       { route: 'corbeille', label: 'Corbeille', icon: 'trash', module: 'suppression' },
-      { route: 'supervision', label: 'Supervision', icon: 'shield', supervisor: true, cls: 'sup' },
+      { route: 'supervision', label: 'Supervision & mon compte', icon: 'shield', supervisor: true, cls: 'sup' },
     ],
   },
 ];
@@ -243,7 +244,8 @@ function renderNav() {
         ),
       );
     }),
-    h('div', { class: 'nav-group' }, h('div', { class: 'label' }, 'Moi'), h('a', { class: `nav-item ${active === 'compte' ? 'active' : ''}`, href: '#/compte' }, h('span', { class: 'nav-ic' }, icon('user', 'sm')), 'Mon compte & sécurité')),
+    // Le superviseur retrouve « Mon compte & sécurité » dans la Supervision.
+    store.me.supervisor ? null : h('div', { class: 'nav-group' }, h('div', { class: 'label' }, 'Moi'), h('a', { class: `nav-item ${active === 'compte' ? 'active' : ''}`, href: '#/compte' }, h('span', { class: 'nav-ic' }, icon('user', 'sm')), 'Mon compte & sécurité')),
   );
 }
 
@@ -282,6 +284,7 @@ async function route() {
   renderNav();
   document.querySelectorAll('.drawer, .drawer-overlay, .overlay').forEach((el) => el.remove());
   if (!def) return go('accueil');
+  if (r.name === 'compte' && store.me.supervisor) return go('supervision', { tab: 'compte' });
   if ((def.module && !store.can(def.module)) || (def.supervisor && !store.me.supervisor)) {
     clear(
       shell.content,

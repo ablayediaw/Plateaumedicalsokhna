@@ -121,3 +121,25 @@ test('base de données : état, sauvegarde complète et exports Excel', async ()
   const backup = (await sup.get('/api/supervision/backup')).body;
   assert.ok(Array.isArray(backup.data.hospitalizations) && Array.isArray(backup.data.trash));
 });
+
+test('sélection multiple : plusieurs patients en une fois, restaurés en une fois', async () => {
+  const a = await newPatientWithData('SELUN');
+  const b = await newPatientWithData('SELDEUX');
+  const ids = [a.p.id, b.p.id];
+  assert.equal((await sup.post('/api/clinic/delete/many', { kind: 'patient', ids, code: 'faux' })).status, 403);
+  const r = await sup.post('/api/clinic/delete/many', { kind: 'patient', ids, code: CODE, reason: 'tests' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  for (const id of ids) assert.equal((await sup.get(`/api/clinic/patients/${id}`)).status, 404);
+  const back = await sup.post('/api/clinic/trash/restore-many', { ids: [r.body.trashId], code: CODE });
+  assert.equal(back.status, 200, JSON.stringify(back.body));
+  assert.equal(back.body.entries, 1);
+  for (const id of ids) assert.equal((await sup.get(`/api/clinic/patients/${id}`)).status, 200);
+  assert.equal((await sup.post('/api/clinic/trash/purge-many', { ids: [r.body.trashId], code: CODE })).body.purged, 1);
+});
+
+test('âge saisi à la place de la date de naissance', async () => {
+  const p = (await sup.post('/api/clinic/patients', { lastName: 'AGE', firstName: 'Test', phone: '770001122', age: '34', force: true })).body;
+  assert.equal(p.age, 34);
+  const q = (await sup.patch(`/api/clinic/patients/${p.id}`, { lastName: 'AGE', firstName: 'Test', phone: '770001122', age: '5' })).body;
+  assert.equal(q.age, 5);
+});

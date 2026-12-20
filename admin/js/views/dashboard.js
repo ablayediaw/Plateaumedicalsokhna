@@ -32,7 +32,6 @@ export default async function dashboardView({ route }) {
   }
   if (d.cash) add(kpi('Encaissé aujourd’hui', money(d.cash.total), 'wallet', 'var(--st-caisse)', `${d.cash.invoices.n} facture(s)`), 'caisse', { tab: 'cloture' });
   if (d.unpaid && d.unpaid.n) add(kpi('Impayés en cours', money(d.unpaid.total), 'alert', 'var(--danger)', `${d.unpaid.n} facture(s) ouvertes`), 'caisse', { tab: 'factures', status: 'ouvertes' });
-  if (d.requests) add(kpi('Demandes du site', d.requests.appointments + d.requests.quotes, 'inbox', 'var(--gold)', `${d.requests.appointments} RDV · ${d.requests.quotes} devis`), 'demandes');
   if (d.exams) add(kpi('Examens en attente', d.exams.length, 'flask', 'var(--st-consult)'), 'examens');
   if (d.hospitalized) add(kpi('Hospitalisés', d.hospitalized, 'bed', 'var(--st-venir)'), 'hospitalisation');
   if (!kpis.length && d.patients !== undefined) add(kpi('Patients enregistrés', num(d.patients), 'users', 'var(--navy)'), 'patients');

@@ -1,7 +1,7 @@
 // Corbeille & suppression : suppression par période, restauration, effacement définitif (superviseur).
 // Chaque action demande le code de suppression : le mot de passe du superviseur.
 import { h, clear, icon, get, post, store, modal, toast, field, input, select, formError, fmtDateTime, badge, empty, todayYmd, addDays, loading } from '../core.js';
-import { changed } from '../shared.js';
+import { changed, selection } from '../shared.js';
 
 function askCode({ title, message, actionLabel, danger = true, run }) {
   const code = input({ type: 'password', autocomplete: 'off', placeholder: 'Mot de passe du superviseur' });
@@ -89,7 +89,35 @@ export default async function trashView({ refresh }) {
     : null;
 
   /* --- Corbeille --- */
+  const sel = write ? selection({
+    onDone: () => refresh(),
+    actions: [
+      { label: 'Restaurer la sélection', icon: 'refresh', cls: 'primary', run: (ids, done) => askCode({
+        title: `Restaurer ${ids.length} élément(s)`,
+        message: 'Tout revient à l’identique (mêmes numéros). Les éléments déjà restaurés sont ignorés.',
+        actionLabel: 'Restaurer',
+        danger: false,
+        run: async (code) => {
+          const out = await post('/clinic/trash/restore-many', { ids, code });
+          toast(`${out.entries} élément(s) restauré(s)${out.errors.length ? ` · ${out.errors.length} ignoré(s)` : ''}.`);
+          changed();
+          done();
+        },
+      }) },
+      sup ? { label: 'Effacer définitivement', icon: 'trash', cls: 'danger', run: (ids, done) => askCode({
+        title: `Effacer définitivement ${ids.length} élément(s)`,
+        message: 'Cette fois, c’est irréversible : ces éléments ne pourront plus être restaurés.',
+        actionLabel: 'Effacer définitivement',
+        run: async (code) => {
+          const out = await post('/clinic/trash/purge-many', { ids, code });
+          toast(`${out.purged} élément(s) effacé(s) définitivement.`);
+          done();
+        },
+      }) } : null,
+    ].filter(Boolean),
+  }) : null;
   const rows = data.items.map((t) => h('tr', { class: t.restoredAt ? 'dim' : '' },
+    sel ? sel.cell(t.id) : null,
     h('td', { class: 'nowrap small' }, fmtDateTime(t.deletedAt), h('div', { class: 'tiny muted' }, t.deletedBy)),
     h('td', h('div', { class: 'cell-main' }, t.label), h('div', { class: 'cell-sub' }, t.summary), t.reason ? h('div', { class: 'tiny muted' }, `Motif : ${t.reason}`) : null),
     h('td', { class: 'center' }, String(t.items)),
@@ -124,6 +152,6 @@ export default async function trashView({ refresh }) {
     h('section', { class: 'panel mt-l' },
       h('div', { class: 'panel-head' }, h('h3', icon('trash', 'sm'), `Corbeille (${data.items.filter((t) => !t.restoredAt).length})`)),
       data.items.length
-        ? h('div', { class: 'table-wrap' }, h('table', { class: 'table' }, h('thead', h('tr', h('th', 'Supprimé le'), h('th', 'Quoi'), h('th', { class: 'center' }, 'Lignes'), h('th', 'État'), h('th', ''))), h('tbody', rows)))
+        ? h('div', sel ? sel.bar : null, h('div', { class: 'table-wrap' }, h('table', { class: 'table' }, h('thead', h('tr', sel ? sel.headCell() : null, h('th', 'Supprimé le'), h('th', 'Quoi'), h('th', { class: 'center' }, 'Lignes'), h('th', 'État'), h('th', ''))), h('tbody', rows))))
         : empty('La corbeille est vide', 'Les éléments supprimés apparaîtront ici.', 'trash')));
 }

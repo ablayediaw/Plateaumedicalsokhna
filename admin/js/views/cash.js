@@ -4,7 +4,7 @@ import {
   h, clear, icon, get, post, store, go, setParams, drawer, toast, errorToast, confirmDialog, input,
   money, num, fmtDate, fmtDateTime, todayYmd, addDays, badge, empty, INVOICE_STATUS,
 } from '../core.js';
-import { printReceipt, printInvoiceA4, printClose, changed, deleteButton } from '../shared.js';
+import { printReceipt, printInvoiceA4, printClose, changed, deleteButton, selection } from '../shared.js';
 
 export default async function cashView({ route }) {
   if (route.params.tab === 'nouvelle') return go('passage', route.params.patient ? { patient: route.params.patient } : {});
@@ -100,16 +100,17 @@ async function invoicesList(body, params) {
   search.addEventListener('change', () => go('caisse', { ...params, tab: 'factures', q: search.value }));
   const total = items.filter((i) => i.status !== 'annulee').reduce((s, i) => s + i.total, 0);
   const due = items.filter((i) => i.status !== 'annulee').reduce((s, i) => s + i.balance, 0);
+  const sel = selection({ kind: 'invoice', noun: (n) => `${n} facture(s) et leurs paiements`, onDone: () => go('caisse', { ...params, tab: 'factures', n: Date.now() }) });
   clear(
     body,
     h('div', { class: 'row wrap mb' }, statusSel, dateIn, search, h('span', { class: 'grow' }), h('span', { class: 'small muted' }, `${items.length} facture(s) · ${money(total)} facturés · ${money(due)} restant dus`)),
     h('section', { class: 'panel' }, items.length
-      ? h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
-          h('thead', h('tr', h('th', 'N°'), h('th', 'Date'), h('th', 'Patient'), h('th', 'Actes'), h('th', { class: 'right' }, 'Net'), h('th', { class: 'right' }, 'Reste dû'), h('th', 'Statut'))),
+      ? [sel.bar, h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
+          h('thead', h('tr', sel.headCell(), h('th', 'N°'), h('th', 'Date'), h('th', 'Patient'), h('th', 'Actes'), h('th', { class: 'right' }, 'Net'), h('th', { class: 'right' }, 'Reste dû'), h('th', 'Statut'))),
           h('tbody', items.map((i) => h('tr', { class: `click ${i.status === 'annulee' ? 'dim' : ''}`, onclick: () => openInvoice(i.id, () => go('caisse', { ...params, tab: 'factures', open: '' })) },
-            h('td', { class: 'mono' }, i.number), h('td', { class: 'nowrap' }, fmtDate(i.date)), h('td', h('div', { class: 'cell-main' }, i.patientName), i.patientCode ? h('div', { class: 'cell-sub mono' }, i.patientCode) : null),
+            sel.cell(i.id), h('td', { class: 'mono' }, i.number), h('td', { class: 'nowrap' }, fmtDate(i.date)), h('td', h('div', { class: 'cell-main' }, i.patientName), i.patientCode ? h('div', { class: 'cell-sub mono' }, i.patientCode) : null),
             h('td', { class: 'small' }, i.items.map((it) => it.label).join(', ')), h('td', { class: 'right num' }, money(i.total)), h('td', { class: 'right num' }, i.balance ? money(i.balance) : '—'),
-            h('td', badge(INVOICE_STATUS[i.status].label, INVOICE_STATUS[i.status].cls)))))))
+            h('td', badge(INVOICE_STATUS[i.status].label, INVOICE_STATUS[i.status].cls)))))))]
       : empty('Aucune facture', 'Modifiez les filtres ou créez une facture.', 'receipt')),
   );
   if (params.open) {

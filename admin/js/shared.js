@@ -23,6 +23,7 @@ export const canDelete = () => store.can('suppression', 'ecriture');
 
 /** Demande le code du superviseur puis supprime ; tout reste restaurable depuis la corbeille. */
 export function askDelete(kind, id, what, onDone) {
+  const many = Array.isArray(id);
   const code = input({ type: 'password', autocomplete: 'off', placeholder: 'Mot de passe du superviseur' });
   const reason = input({ placeholder: 'Ex : doublon, saisie de test, erreur…' });
   const err = formError();
@@ -44,7 +45,9 @@ export function askDelete(kind, id, what, onDone) {
           return false;
         }
         try {
-          const out = await post('/clinic/delete', { kind, id, code: code.value, reason: reason.value });
+          const out = many
+            ? await post('/clinic/delete/many', { kind, ids: id, code: code.value, reason: reason.value })
+            : await post('/clinic/delete', { kind, id, code: code.value, reason: reason.value });
           toast(`Supprimé : ${out.items} élément(s) mis à la corbeille.`);
           changed();
           if (onDone) onDone(out);
@@ -60,6 +63,60 @@ export function askDelete(kind, id, what, onDone) {
   });
   setTimeout(() => code.focus(), 40);
   return layer;
+}
+
+/**
+ * Sélection dans une liste (cases à cocher) : « Tout sélectionner », « Désélectionner »,
+ * « Supprimer la sélection ». Visible seulement pour les personnes autorisées à supprimer.
+ *   const sel = selection({ kind: 'patient', noun: (n) => `${n} patient(s)`, onDone: reload });
+ *   thead : sel.headCell() · chaque ligne : sel.cell(id) · au-dessus du tableau : sel.bar
+ */
+export function selection({ kind, noun, onDone, actions = null }) {
+  const enabled = actions ? true : canDelete();
+  const selected = new Set();
+  const boxes = new Map();
+  const head = h('input', { type: 'checkbox', 'aria-label': 'Tout sélectionner' });
+  const count = h('b');
+  const paint = () => {
+    for (const id of [...selected]) if (!boxes.has(id)) selected.delete(id);
+    count.textContent = `${selected.size} sélectionné(s) sur ${boxes.size}`;
+    bar.classList.toggle('hidden', !selected.size);
+    head.checked = boxes.size > 0 && selected.size === boxes.size;
+    head.indeterminate = selected.size > 0 && selected.size < boxes.size;
+    for (const [id, b] of boxes) {
+      b.checked = selected.has(id);
+      const tr = b.closest('tr');
+      if (tr) tr.classList.toggle('selected', selected.has(id));
+    }
+  };
+  const all = () => { for (const id of boxes.keys()) selected.add(id); paint(); };
+  const none = () => { selected.clear(); paint(); };
+  const ids = () => [...selected];
+  const done = () => { none(); if (onDone) onDone(); };
+  const buttons = actions
+    ? actions.map((a) => h('button', { class: `btn sm ${a.cls || ''}`, type: 'button', onclick: () => a.run(ids(), done) }, a.icon ? icon(a.icon, 'sm') : null, a.label))
+    : [h('button', { class: 'btn sm danger', type: 'button', onclick: () => askDelete(kind, ids(), noun(selected.size), done) }, icon('trash', 'sm'), 'Supprimer la sélection')];
+  const bar = h('div', { class: 'select-bar hidden', role: 'region', 'aria-label': 'Sélection' },
+    icon('check', 'sm'), count,
+    h('button', { class: 'btn sm ghost', type: 'button', onclick: all }, 'Tout sélectionner'),
+    h('button', { class: 'btn sm ghost', type: 'button', onclick: none }, 'Désélectionner'),
+    h('span', { class: 'grow' }),
+    buttons);
+  head.addEventListener('change', () => (head.checked ? all() : none()));
+  return {
+    enabled,
+    bar: enabled ? bar : null,
+    headCell: () => (enabled ? h('th', { class: 'sel' }, head) : null),
+    cell(id) {
+      if (!enabled) return null;
+      const b = h('input', { type: 'checkbox', 'aria-label': 'Sélectionner' });
+      b.addEventListener('change', () => { if (b.checked) selected.add(id); else selected.delete(id); paint(); });
+      boxes.set(id, b);
+      queueMicrotask(paint);
+      return h('td', { class: 'sel', onclick: (e) => { e.stopPropagation(); if (e.target !== b) b.click(); } }, b);
+    },
+    reset() { boxes.clear(); selected.clear(); paint(); },
+  };
 }
 
 /** Bouton « Supprimer », visible uniquement pour le superviseur et les personnes désignées. */
@@ -157,7 +214,7 @@ export function openPatientForm(patient = null, { onSaved, prefill = {} } = {}) 
     lastName: input({ value: p.lastName || '', autocomplete: 'off' }),
     firstName: input({ value: p.firstName || '', autocomplete: 'off' }),
     sex: select([{ value: '', label: '—' }, { value: 'F', label: 'Femme' }, { value: 'M', label: 'Homme' }], p.sex || ''),
-    birthDate: input({ type: 'date', value: p.birthDate || '', max: todayYmd() }),
+    age: input({ type: 'number', min: 0, max: 120, inputmode: 'numeric', value: p.age ?? '', placeholder: 'Ex : 34' }),
     phone: input({ type: 'tel', value: p.phone || '', placeholder: '77 000 00 00' }),
     phone2: input({ type: 'tel', value: p.phone2 || '' }),
     email: input({ type: 'email', value: p.email || '' }),
@@ -179,7 +236,7 @@ export function openPatientForm(patient = null, { onSaved, prefill = {} } = {}) 
       field('Nom', f.lastName, { required: true }),
       field('Prénom(s)', f.firstName),
       field('Sexe', f.sex),
-      field('Date de naissance', f.birthDate),
+      field('Âge (ans)', f.age),
       field('Téléphone', f.phone, { required: true }),
       field('Autre téléphone', f.phone2),
       field('E-mail', f.email),
@@ -196,6 +253,8 @@ export function openPatientForm(patient = null, { onSaved, prefill = {} } = {}) 
     err.hide();
     save.disabled = true;
     const payload = Object.fromEntries(Object.entries(f).map(([k, el]) => [k, el.value]));
+    // Âge inchangé : on garde la date déjà connue ; sinon le serveur en déduit une date estimée.
+    if (patient && patient.birthDate && String(patient.age) === String(payload.age)) payload.birthDate = patient.birthDate;
     try {
       const saved = patient ? await patch(`/clinic/patients/${patient.id}`, payload) : await post('/clinic/patients', { ...payload, force });
       layer.close();
@@ -210,7 +269,7 @@ export function openPatientForm(patient = null, { onSaved, prefill = {} } = {}) 
           h('div', { class: 'stack tight mt' },
             e.body.duplicates.map((d) =>
               h('div', { class: 'row', style: { background: '#fff', padding: '6px 8px', 'border-radius': '6px', color: 'var(--ink)' } },
-                h('div', { class: 'grow' }, h('b', d.fullName), h('span', { class: 'small muted' }, ` · ${d.code} · ${d.phone}${d.birthDate ? ` · né(e) le ${fmtDate(d.birthDate)}` : ''}`)),
+                h('div', { class: 'grow' }, h('b', d.fullName), h('span', { class: 'small muted' }, ` · ${d.code} · ${d.phone}${d.age !== null && d.age !== undefined ? ` · ${d.age} ans` : ''}`)),
                 h('button', { class: 'btn xs', type: 'button', onclick: () => { layer.close(); if (onSaved) onSaved(d); else go(`patient/${d.id}`); } }, 'Utiliser cette fiche'))),
             h('button', { class: 'btn sm', type: 'button', onclick: () => submit(true) }, 'C’est une autre personne : créer quand même')),
         );
@@ -332,7 +391,8 @@ export function printNodes(nodes, { ticket = false, paper = "80" } = {}) {
   Promise.all(imgs.map((im) => (im.complete ? null : new Promise((r) => { im.onload = r; im.onerror = r; })))).then(async () => {
     if (ticket) {
       pr.classList.add('measure');
-      const mm = pr.getBoundingClientRect().height / PX_PER_MM;
+      const first = pr.querySelector(':scope > .ticket-doc') || pr;
+      const mm = Math.max(...[...pr.querySelectorAll(':scope > .ticket-doc')].map((el) => el.getBoundingClientRect().height), first.getBoundingClientRect().height) / PX_PER_MM;
       pr.classList.remove('measure');
       const link = h('link', { id: 'ticket-page', rel: 'stylesheet', media: 'print', href: `/api/print/page.css?w=${w}&h=${Math.ceil(mm + 8)}` });
       await new Promise((r) => { link.onload = r; link.onerror = r; document.head.append(link); });
@@ -375,10 +435,11 @@ export function printReceipt(inv) {
   const c = inv.clinic;
   const line = (l, r, cls = '') => h('div', { class: `l ${cls}` }, h('span', l), h('span', { class: 'r' }, r));
   const paid = inv.payments.filter((p) => !p.cancelled);
-  printNodes(
+  const copy = (who) =>
     h(
       'div',
       { class: 'ticket-doc' },
+      h('div', { class: 'c copy-label' }, who),
       h('img', { src: '/assets/pms/logo.webp', alt: '' }),
       h('div', { class: 'c name' }, c.name),
       h('div', { class: 'c' }, c.address),
@@ -403,16 +464,17 @@ export function printReceipt(inv) {
       h('hr'),
       h('div', { class: 'c thanks' }, 'Merci de votre confiance.'),
       h('div', { class: 'c' }, 'Bon et prompt rétablissement !'),
-    ),
-    { ticket: true, paper: c.receiptPaper },
-  );
+    );
+  // Deux exemplaires identiques, coupés séparément : un pour le patient, un pour la clinique.
+  printNodes([copy('EXEMPLAIRE PATIENT'), copy('EXEMPLAIRE CLINIQUE')], { ticket: true, paper: c.receiptPaper });
 }
 
 export function printInvoiceA4(inv) {
-  printNodes(
+  const copy = (who) =>
     h(
       'div',
-      { class: 'doc' },
+      { class: 'doc invoice-copy' },
+      h('div', { class: 'copy-label' }, who),
       docHead(inv.clinic),
       h('h1', 'Facture'),
       h('div', { class: 'row between' },
@@ -431,8 +493,9 @@ export function printInvoiceA4(inv) {
           h('tr', h('td', h('b', 'Reste dû')), h('td', { class: 'right' }, h('b', money(inv.balance)))))),
       h('div', { class: 'thanks' }, h('b', 'Merci de votre confiance.'), h('br'), 'Bon et prompt rétablissement !'),
       h('div', { class: 'foot' }, `${inv.clinic.name} · ${inv.clinic.address}${inv.clinic.ninea ? ` · NINEA ${inv.clinic.ninea}` : ''}`),
-    ),
-  );
+    );
+  // Deux exemplaires, chacun sur sa page : un pour le patient, un pour la clinique.
+  printNodes([copy('Exemplaire patient'), copy('Exemplaire clinique')]);
 }
 
 export function printClose(close) {

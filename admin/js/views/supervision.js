@@ -54,18 +54,26 @@ export default async function supervisionView({ route }) {
     ['journal', 'Journal d’audit', 'history'],
     ['politique', 'Politique de sécurité', 'settings'],
     ['sauvegarde', 'Sauvegarde', 'download'],
+    ['compte', 'Mon compte & sécurité', 'user'],
   ];
   const wrap = h(
     'div',
     h('div', { class: 'page-head' },
-      h('div', h('h1', 'Supervision'), h('div', { class: 'sub' }, 'Vous décidez qui accède à quoi, et vous voyez tout ce qui se passe.')),
+      h('div', h('h1', 'Supervision & mon compte'), h('div', { class: 'sub' }, 'Vous décidez qui accède à quoi, vous voyez tout ce qui se passe, et vous gérez votre propre compte.')),
       h('button', { class: 'btn primary', onclick: () => openUserEditor(null) }, icon('userPlus', 'sm'), 'Nouveau compte')),
     h('div', { class: 'tabs' }, tabs.map(([k, l, ic]) => h('button', { class: `tab ${k === tab ? 'on' : ''}`, onclick: () => go('supervision', { tab: k }) }, icon(ic, 'sm'), l))),
     body,
   );
-  const views = { apercu: overview, comptes: accounts, matrice: matrix, confidentialite: async (b) => (await import('./privacy.js')).privacyPanel(b), sessions, connexions: logins, journal: auditLog, politique: policy, sauvegarde: backup };
+  const views = { apercu: overview, comptes: accounts, matrice: matrix, confidentialite: async (b) => (await import('./privacy.js')).privacyPanel(b), sessions, connexions: logins, journal: auditLog, politique: policy, sauvegarde: backup, compte: myAccount };
   await (views[tab] || overview)(body, route.params);
   return wrap;
+}
+
+/** « Mon compte & sécurité », affiché dans la Supervision pour le superviseur. */
+async function myAccount(body) {
+  const el = await (await import('./account.js')).default({ route: { name: 'compte', params: {} } });
+  el.querySelector(':scope > .page-head')?.remove();
+  clear(body, el);
 }
 
 const reloadTab = (tab, extra = {}) => go('supervision', { tab, ...extra, n: Date.now() });

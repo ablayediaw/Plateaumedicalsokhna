@@ -4,7 +4,7 @@ import {
   h, clear, icon, get, post, store, go, setParams, drawer, toast, errorToast, confirmDialog, field, input, select,
   money, num, fmtDate, todayYmd, badge, empty, download, formError,
 } from '../core.js';
-import { changed, deleteButton, printNodes, docHead } from '../shared.js';
+import { changed, deleteButton, printNodes, docHead, selection } from '../shared.js';
 import { lineChart, donut, shortMonth, monthLabel, shiftMonth, SERIES, compact } from './fin-board.js';
 
 const MODES = [['mois', 'Mois'], ['annee', 'Année'], ['periode', 'Période']];
@@ -266,19 +266,20 @@ async function expenses(body, per, params) {
     setTimeout(openForm, 50);
   }
   const total = items.filter((e) => !e.cancelled).reduce((s, e) => s + e.amount, 0);
+  const sel = selection({ kind: 'expense', noun: (n) => `${n} dépense(s)`, onDone: reload });
   clear(
     body,
     h('div', { class: 'row wrap mb' }, h('span', { class: 'small muted grow' }, `${items.length} dépense(s) · total ${money(total)}`), write ? h('button', { class: 'btn primary', onclick: openForm }, icon('plus', 'sm'), 'Nouvelle dépense') : null),
     h('section', { class: 'panel' }, items.length
-      ? h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
-          h('thead', h('tr', h('th', 'Date'), h('th', 'Libellé'), h('th', 'Catégorie'), h('th', 'Payé par'), h('th', { class: 'right' }, 'Montant'), h('th', ''))),
+      ? [sel.bar, h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
+          h('thead', h('tr', sel.headCell(), h('th', 'Date'), h('th', 'Libellé'), h('th', 'Catégorie'), h('th', 'Payé par'), h('th', { class: 'right' }, 'Montant'), h('th', ''))),
           h('tbody', items.map((e) => h('tr', { class: e.cancelled ? 'dim' : '' },
-            h('td', { class: 'nowrap' }, fmtDate(e.date)), h('td', h('div', { class: 'cell-main' }, e.label), e.supplier ? h('div', { class: 'cell-sub' }, e.supplier) : null),
+            sel.cell(e.id), h('td', { class: 'nowrap' }, fmtDate(e.date)), h('td', h('div', { class: 'cell-main' }, e.label), e.supplier ? h('div', { class: 'cell-sub' }, e.supplier) : null),
             h('td', e.category), h('td', e.methodLabel), h('td', { class: 'right num strong' }, money(e.amount)),
             h('td', { class: 'actions' }, e.cancelled ? badge('Annulée') : write ? h('button', { class: 'btn xs danger', onclick: async () => {
               if (!(await confirmDialog({ title: 'Annuler la dépense', message: `${e.label} — ${money(e.amount)}. L’annulation reste visible dans l’historique.`, confirmLabel: 'Annuler la dépense', danger: true }))) return;
               try { await post(`/clinic/expenses/${e.id}/cancel`); toast('Dépense annulée.'); reload(); } catch (er) { errorToast(er); }
-            } }, 'Annuler') : null, deleteButton('expense', e.id, `la dépense « ${e.label} »`, reload, { cls: 'btn xs ghost danger-text', label: '' })))))))
+            } }, 'Annuler') : null, deleteButton('expense', e.id, `la dépense « ${e.label} »`, reload, { cls: 'btn xs ghost danger-text', label: '' })))))))]
       : empty('Aucune dépense sur cette période', write ? 'Cliquez sur « Nouvelle dépense » pour en ajouter une.' : null, 'wallet')),
   );
 }

@@ -204,7 +204,7 @@ export default async function patientView({ route }) {
       h('div', { class: 'row wrap' }, h('h1', p.fullName), h('span', { class: 'mono muted' }, p.code), p.archived ? badge('Archivé') : null),
       h('div', { class: 'facts' },
         p.sex ? h('span', p.sex === 'F' ? 'Femme' : 'Homme') : null,
-        p.age !== null ? h('span', `${p.age} ans${p.birthDate ? ` (${fmtDate(p.birthDate)})` : ''}`) : null,
+        p.age !== null ? h('span', `${p.age} ans`) : null,
         h('span', icon('phone', 'sm'), p.phone),
         p.insurer ? h('span', icon('shield', 'sm'), `${p.insurer} · ${p.coverageRate}%`) : null,
         medical && medical.bloodGroup ? h('span', icon('heart', 'sm'), `Groupe ${medical.bloodGroup}`) : null)),
