@@ -108,7 +108,7 @@ async function overview(body) {
     h('div', { class: 'layout-2 wide-side' },
       h('div', { class: 'stack gap-l' },
         h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h3', icon('alert', 'sm'), 'Points d’attention'), badge(String(alerts.length), alerts.length ? 'warn' : 'ok')),
-          h('div', { class: 'panel-body stack' }, alerts.length ? alerts : h('div', { class: 'row', style: { color: 'var(--ok)' } }, icon('checkCircle', 'sm'), 'Rien à signaler.'))),
+          h('div', { class: 'panel-body stack' }, alerts.length ? alerts : h('div', { class: 'row', style: { color: 'var(--ok-text)' } }, icon('checkCircle', 'sm'), 'Rien à signaler.'))),
         h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h3', icon('history', 'sm'), 'Derniers changements d’accès'), h('button', { class: 'btn xs ghost', onclick: () => go('supervision', { tab: 'journal', action: 'acces.' }) }, 'Tout voir')),
           o.recent.length
             ? h('table', { class: 'table' }, h('tbody', o.recent.map((r) => h('tr', h('td', { class: 'nowrap small muted' }, relTime(r.at)), h('td', h('b', r.user_name)), h('td', r.summary)))))
