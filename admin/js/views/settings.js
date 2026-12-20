@@ -47,7 +47,6 @@ async function clinicInfo(body, write) {
     phones: input({ value: (c.phones || []).join(' / '), placeholder: '33 000 00 00 / 77 000 00 00' }),
     email: input({ type: 'email', value: c.email }),
     ninea: input({ value: c.ninea }),
-    receiptFooter: textarea({ value: c.receiptFooter, rows: 2 }),
     receiptPaper: select([{ value: '80', label: 'Rouleau 80 mm (largeur imprimée 72 mm) — recommandé' }, { value: '58', label: 'Rouleau 58 mm (avec le guide 58 mm de l’imprimante)' }], c.receiptPaper || '80'),
   };
   if (!write) Object.values(f).forEach((el) => { el.disabled = true; });
@@ -60,7 +59,7 @@ async function clinicInfo(body, write) {
       await put('/clinic/settings/clinic', {
         name: f.name.value, tagline: f.tagline.value, address: f.address.value,
         phones: f.phones.value.split(/[\/,;]/).map((s) => s.trim()).filter(Boolean),
-        email: f.email.value, ninea: f.ninea.value, receiptFooter: f.receiptFooter.value, receiptPaper: f.receiptPaper.value,
+        email: f.email.value, ninea: f.ninea.value, receiptPaper: f.receiptPaper.value,
         services: services.values, insurers: insurers.values,
       });
       await store.loadMeta(true);
@@ -73,7 +72,7 @@ async function clinicInfo(body, write) {
     err.el,
     h('div', { class: 'layout-split' },
       h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h3', icon('home', 'sm'), 'Identité de la clinique')),
-        h('div', { class: 'panel-body stack' }, field('Nom', f.name), field('Sous-titre', f.tagline), field('Adresse', f.address), h('div', { class: 'grid-2' }, field('Téléphones', f.phones), field('E-mail', f.email)), field('NINEA / RC', f.ninea), field('Pied de reçu', f.receiptFooter), field('Papier du reçu (imprimante Epson TM-T20II)', f.receiptPaper, { hint: 'Dans la fenêtre d’impression, choisissez l’imprimante Epson, marges « Aucune », échelle 100 %.' }))),
+        h('div', { class: 'panel-body stack' }, field('Nom', f.name), field('Sous-titre', f.tagline), field('Adresse', f.address), h('div', { class: 'grid-2' }, field('Téléphones', f.phones), field('E-mail', f.email)), field('NINEA / RC', f.ninea), field('Papier du reçu (imprimante Epson TM-T20II)', f.receiptPaper, { hint: 'Dans la fenêtre d’impression, choisissez l’imprimante Epson, marges « Aucune », échelle 100 %.' }))),
       h('div', { class: 'stack gap-l' },
         h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h3', icon('stethoscope', 'sm'), 'Services médicaux')), h('div', { class: 'panel-body' }, services.el, h('div', { class: 'hint mt' }, 'Utilisés dans l’agenda, les consultations et pour limiter les accès par service.'))),
         h('section', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h3', icon('shield', 'sm'), 'Assurances & IPM')), h('div', { class: 'panel-body' }, insurers.el)))),

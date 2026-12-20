@@ -1,7 +1,7 @@
 // Hospitalisation : patients admis, durée prévue, fin de séjour, montant par jour.
 // Chaque jour passé dans la clinique est ajouté automatiquement à la facture du séjour.
 import {
-  h, clear, icon, get, post, patch, store, go, drawer, modal, toast, errorToast, field, input, select, textarea,
+  h, clear, icon, get, post, patch, store, go, setParams, drawer, modal, toast, errorToast, field, input, select, textarea,
   money, fmtDate, todayYmd, addDays, badge, empty, formError,
 } from '../core.js';
 import { patientPicker, changed, deleteButton } from '../shared.js';
@@ -283,7 +283,11 @@ export default async function hospitalisationView({ route, refresh }) {
     });
   }
 
-  if (route.params.admit && write) setTimeout(() => admit(route.params.admit), 50);
+  if (route.params.admit && write) {
+    const pre = route.params.admit === 'new' ? undefined : route.params.admit;
+    setParams({ admit: '' });
+    setTimeout(() => admit(pre), 50);
+  }
 
   return h('div',
     h('div', { class: 'page-head' },

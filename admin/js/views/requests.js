@@ -1,7 +1,7 @@
 // Demandes reçues via le site public : rendez-vous en ligne et devis optique.
 import { h, icon, get, patch, post, store, go, toast, errorToast, fmtDateTime, relTime, fmtDate, badge, empty, SOURCES, confirmDialog } from '../core.js';
 import { openAppointmentForm, changed, deleteButton } from '../shared.js';
-import { cancelAppointment } from './journey.js';
+import { cancelAppointment } from '../appointments.js';
 
 const Q_STATUS = { nouveau: ['Nouveau', 'gold'], en_cours: ['En cours', 'info'], traite: ['Traité', 'ok'], archive: ['Archivé', ''] };
 

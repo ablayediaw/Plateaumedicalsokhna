@@ -10,7 +10,6 @@ const root = document.getElementById('app');
 
 const VIEWS = {
   accueil: { load: () => import('./views/dashboard.js'), title: 'Tableau de bord clinique', sub: 'Recettes, dépenses, passages, caisse du jour et activité en temps réel' },
-  parcours: { load: () => import('./views/journey.js'), title: 'File active & Alertes', sub: 'Parcours des patients du jour, de l’arrivée à la sortie', module: 'agenda' },
   agenda: { load: () => import('./views/agenda.js'), title: 'Agenda', sub: 'Rendez-vous par service et par praticien', module: 'agenda' },
   patients: { load: () => import('./views/patients.js'), title: 'Dossiers Patients', sub: 'Recherche, fiches et dossiers médicaux chiffrés', module: 'patients' },
   patient: { load: () => import('./views/patient.js'), title: 'Dossier patient', sub: 'Chaque consultation de dossier est tracée', module: 'patients' },
@@ -18,8 +17,8 @@ const VIEWS = {
   examens: { load: () => import('./views/exams.js'), title: 'Examens & résultats', sub: 'Demandes en cours et saisie des résultats', module: 'dossier' },
   passage: { load: () => import('./views/passage.js'), title: 'Passage patient', sub: 'Patient, services, assurance et paiement sur une seule page', module: 'caisse' },
   hospitalisation: { load: () => import('./views/hospitalisation.js'), title: 'Hospitalisation', sub: 'Patients admis, durée de séjour et facturation automatique par jour', module: 'hospitalisation' },
-  caisse: { load: () => import('./views/cash.js'), title: 'Accueil & Encaissement patient', sub: 'Identification patient, tarification exacte PMS / PMS Optique et ticket de caisse', module: 'caisse' },
-  finances: { load: () => import('./views/finances.js'), title: 'Bilan financier mensuel', sub: 'Recettes, dépenses, résultat et créances d’assurance', module: 'finances' },
+  caisse: { load: () => import('./views/cash.js'), title: 'Factures & caisse', sub: 'Factures, reçus, impayés et clôture du jour', module: 'caisse' },
+  finances: { load: () => import('./views/finances.js'), title: 'Bilan & finances', sub: 'Bilan par mois, par année ou par période, courbes et dépenses', module: 'finances' },
   demandes: { load: () => import('./views/requests.js'), title: 'Rendez-vous & PMS Optique', sub: 'Demandes reçues du site : rendez-vous et devis optique', module: 'demandes' },
   parametres: { load: () => import('./views/settings.js'), title: 'Paramètres', sub: 'Identité de la clinique, services, assurances et tarifs', module: 'parametres' },
   corbeille: { load: () => import('./views/trash.js'), title: 'Corbeille & suppression', sub: 'Éléments supprimés, restauration et suppression par période', module: 'suppression' },
@@ -28,10 +27,7 @@ const VIEWS = {
   compte: { load: () => import('./views/account.js'), title: 'Mon compte & sécurité', sub: 'Mot de passe, double vérification et appareils' },
 };
 // Variantes d'écran présentées comme des entrées de menu distinctes (comme dans l'espace d'origine).
-const VARIANTS = {
-  depenses: { route: 'finances', tab: 'depenses', title: 'Dépenses & Charges', sub: 'Dépenses et charges de la période' },
-  tarifs: { route: 'parametres', tab: 'tarifs', title: 'Grille tarifaire officielle', sub: 'Tarifs PMS et PMS Optique utilisés à l’encaissement' },
-};
+const VARIANTS = {};
 function navKey(r) {
   if (r.name === 'patient' || r.name === 'consultation') return 'patients';
   for (const [k, v] of Object.entries(VARIANTS)) if (r.name === v.route && r.params.tab === v.tab) return k;
@@ -56,36 +52,22 @@ applyTheme(currentTheme());
 
 const NAV = [
   {
-    label: 'Principal',
+    label: 'Au quotidien',
     items: [
       { route: 'accueil', label: 'Tableau de bord', icon: 'home' },
-      { route: 'parcours', label: 'File active & Alertes', icon: 'bell', module: 'agenda', count: 'attente' },
-      { route: 'caisse', label: 'Accueil & Facturation', icon: 'receipt', module: 'caisse', count: 'caisse' },
+      { route: 'caisse', label: 'Factures & caisse', icon: 'receipt', module: 'caisse', count: 'caisse' },
       { route: 'hospitalisation', label: 'Hospitalisation', icon: 'bed', module: 'hospitalisation', count: 'hosp' },
-      { route: 'patients', label: 'Dossiers Patients', icon: 'users', module: 'patients' },
-      { route: 'demandes', label: 'RDV & PMS Optique', icon: 'eye', module: 'demandes', count: 'demandes' },
-    ],
-  },
-  {
-    label: 'Clinique',
-    items: [
-      { route: 'agenda', label: 'Agenda', icon: 'calendar', module: 'agenda' },
+      { route: 'patients', label: 'Patients', icon: 'users', module: 'patients' },
+      { route: 'agenda', label: 'Rendez-vous', icon: 'calendar', module: 'agenda' },
+      { route: 'demandes', label: 'Demandes du site', icon: 'inbox', module: 'demandes', count: 'demandes' },
       { route: 'examens', label: 'Examens & résultats', icon: 'flask', module: 'dossier', count: 'exams' },
     ],
   },
   {
-    label: 'Finance & Tarifs',
+    label: 'Gestion',
     items: [
-      { route: 'finances', key: 'depenses', params: { tab: 'depenses' }, label: 'Dépenses & Charges', icon: 'wallet', module: 'finances' },
-      { route: 'finances', label: 'Bilan Financier', icon: 'chart', module: 'finances' },
-      { route: 'parametres', key: 'tarifs', params: { tab: 'tarifs' }, label: 'Grille Tarifaire', icon: 'tag', module: 'parametres' },
-    ],
-  },
-  {
-    label: 'Administration',
-    items: [
-      { route: 'parametres', label: 'Paramètres', icon: 'settings', module: 'parametres' },
-      { route: 'confidentialite', label: 'Confidentialité', icon: 'lock', supervisor: true },
+      { route: 'finances', label: 'Bilan & finances', icon: 'chart', module: 'finances' },
+      { route: 'parametres', label: 'Paramètres & tarifs', icon: 'settings', module: 'parametres' },
       { route: 'corbeille', label: 'Corbeille', icon: 'trash', module: 'suppression' },
       { route: 'supervision', label: 'Supervision', icon: 'shield', supervisor: true, cls: 'sup' },
     ],
@@ -148,12 +130,9 @@ function renderShell() {
   const me = store.me;
   const nav = h('nav', { 'aria-label': 'Navigation principale' });
   const content = h('main', { class: 'content', id: 'content', tabindex: '-1' });
-  const sessionPill = h('span', { class: 'session-pill', title: 'Session sécurisée' }, h('span', { class: 'dot' }), 'Session sécurisée');
+  const sessionPill = h('span', { class: 'session-pill', title: 'Session sécurisée' }, h('span', { class: 'dot' }), h('span', 'Session sécurisée'));
 
   const newBtn = h('button', { class: 'btn', type: 'button', 'aria-label': 'Nouveau', title: 'Nouveau…' }, icon('plus', 'sm'), h('span', { class: 'btn-label' }, 'Nouveau'));
-  const expenseBtn = store.can('finances', 'ecriture')
-    ? h('button', { class: 'btn depense', type: 'button', onclick: () => go('finances', { tab: 'depenses', add: '1' }) }, icon('wallet', 'sm'), h('span', { class: 'btn-label' }, 'Dépense'))
-    : null;
   const passageBtn = store.can('caisse', 'ecriture')
     ? h('button', { class: 'btn primary', type: 'button', onclick: () => go('passage') }, icon('plus', 'sm'), h('span', { class: 'btn-label' }, 'Passage patient'))
     : null;
@@ -175,11 +154,11 @@ function renderShell() {
   newBtn.addEventListener('click', () => {
     const items = [];
     if (store.can('agenda', 'ecriture')) {
-      items.push({ label: 'Arrivée sans rendez-vous', icon: 'door', onClick: () => openAppointmentForm({ walkIn: true }) });
       items.push({ label: 'Rendez-vous', icon: 'calendar', onClick: () => openAppointmentForm({}) });
     }
     if (store.can('patients', 'ecriture')) items.push({ label: 'Fiche patient', icon: 'userPlus', onClick: () => openPatientForm() });
-    if (store.can('caisse', 'ecriture')) items.push({ label: 'Facture / encaissement', icon: 'receipt', onClick: () => go('passage') });
+    if (store.can('caisse', 'ecriture')) items.push({ label: 'Passage patient (facture)', icon: 'receipt', onClick: () => go('passage') });
+    if (store.can('hospitalisation', 'ecriture')) items.push({ label: 'Hospitalisation', icon: 'bed', onClick: () => go('hospitalisation', { admit: 'new' }) });
     if (store.can('finances', 'ecriture')) items.push({ label: 'Dépense', icon: 'wallet', onClick: () => go('finances', { tab: 'depenses', add: '1' }) });
     if (!items.length) items.push({ label: 'Aucune action disponible', icon: 'info', onClick: () => {} });
     showMenu(newBtn, items);
@@ -197,7 +176,6 @@ function renderShell() {
         h('img', { src: '/assets/pms/logo-square-512.png', alt: '', class: 'brand-mark' }),
         h('span', { class: 'brand-text' }, h('b', 'Plateau Médical SOKHNA'), h('span', { class: 'os' }, 'Espace Clinique & Finance')),
       ),
-      store.can('caisse', 'ecriture') ? h('a', { class: 'side-cta', href: '#/passage' }, icon('plus', 'sm'), 'Passage patient', h('span', { class: 'kbd' }, 'P')) : null,
       nav,
       themeBtn,
       h(
@@ -222,7 +200,6 @@ function renderShell() {
           icon('search', 'sm'), h('span', { class: 'sb-label' }, 'Rechercher…'), h('span', { class: 'kbd' }, /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K')),
         sessionPill,
         newBtn,
-        expenseBtn,
         passageBtn,
       ),
       content,
@@ -261,7 +238,7 @@ function renderNav() {
             { class: `nav-item ${it.cls || ''} ${active === (it.key || it.route) ? 'active' : ''}`, href: href(it), 'aria-current': active === (it.key || it.route) ? 'page' : null },
             h('span', { class: 'nav-ic' }, icon(it.icon, 'sm')),
             it.label,
-            it.count && counts[it.count] ? h('span', { class: `count ${['attente', 'exams', 'hosp'].includes(it.count) ? 'soft' : ''}` }, String(counts[it.count])) : null,
+            it.count && counts[it.count] ? h('span', { class: `count ${['exams', 'hosp'].includes(it.count) ? 'soft' : ''}` }, String(counts[it.count])) : null,
           ),
         ),
       );
@@ -275,8 +252,7 @@ async function refreshCounts() {
   try {
     const d = await get('/clinic/dashboard');
     counts = {
-      attente: d.board ? d.board.stats.attente : 0,
-      caisse: d.board ? d.board.columns.a_encaisser.length : 0,
+      caisse: d.unpaid ? d.unpaid.n : 0,
       demandes: d.requests ? d.requests.appointments + d.requests.quotes : 0,
       exams: d.exams ? d.exams.length : 0,
       hosp: d.hospitalized || 0,
@@ -451,10 +427,9 @@ function openPalette() {
   layer.el.querySelector('.modal-body').style.setProperty('padding', '0');
 
   const actions = [
-    store.can('agenda', 'ecriture') && { label: 'Arrivée sans rendez-vous', sub: 'Ajouter un patient en salle d’attente', icon: 'door', run: () => openAppointmentForm({ walkIn: true }) },
     store.can('agenda', 'ecriture') && { label: 'Nouveau rendez-vous', sub: 'Agenda', icon: 'calendar', run: () => openAppointmentForm({}) },
     store.can('patients', 'ecriture') && { label: 'Nouvelle fiche patient', sub: 'Patients', icon: 'userPlus', run: () => openPatientForm() },
-    store.can('caisse', 'ecriture') && { label: 'Encaisser', sub: 'Caisse', icon: 'receipt', run: () => go('passage') },
+    store.can('caisse', 'ecriture') && { label: 'Passage patient', sub: 'Facture et encaissement', icon: 'receipt', run: () => go('passage') },
     ...NAV.flatMap((g) => g.items).filter(allowed).map((it) => ({ label: `Aller à : ${it.label}`, sub: 'Navigation', icon: it.icon, run: () => go(it.route, it.params || {}) })),
   ].filter(Boolean);
 

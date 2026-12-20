@@ -1,7 +1,6 @@
 // Tableau de bord : ce qui compte maintenant, selon les accès de chacun.
-import { h, icon, get, store, go, money, fmtDate, fmtTime, relTime, num, badge, empty } from '../core.js';
-import { waitBadge, kpi } from './journey.js';
-import { openAppointmentForm } from '../shared.js';
+import { h, icon, get, store, go, money, fmtDate, relTime, num, badge, empty } from '../core.js';
+import { openAppointmentForm, kpi } from '../shared.js';
 import { financeBoard } from './fin-board.js';
 
 function greeting() {
@@ -29,39 +28,23 @@ export default async function dashboardView({ route }) {
     kpis.push(el);
   };
   if (d.board) {
-    add(kpi('Patients du jour', d.board.stats.total, 'users', 'var(--navy)', `${d.week} rendez-vous sur 7 jours`), 'parcours');
-    add(kpi('En salle d’attente', d.board.stats.attente, 'door', 'var(--st-attente)', d.board.stats.attente ? `attente moyenne ${d.board.stats.attenteMoyenne} min` : 'personne n’attend'), 'parcours');
+    add(kpi('Rendez-vous du jour', d.board.stats.total, 'calendar', 'var(--navy)', `${d.week} rendez-vous sur 7 jours`), 'agenda');
   }
   if (d.cash) add(kpi('Encaissé aujourd’hui', money(d.cash.total), 'wallet', 'var(--st-caisse)', `${d.cash.invoices.n} facture(s)`), 'caisse', { tab: 'cloture' });
   if (d.unpaid && d.unpaid.n) add(kpi('Impayés en cours', money(d.unpaid.total), 'alert', 'var(--danger)', `${d.unpaid.n} facture(s) ouvertes`), 'caisse', { tab: 'factures', status: 'ouvertes' });
   if (d.requests) add(kpi('Demandes du site', d.requests.appointments + d.requests.quotes, 'inbox', 'var(--gold)', `${d.requests.appointments} RDV · ${d.requests.quotes} devis`), 'demandes');
   if (d.exams) add(kpi('Examens en attente', d.exams.length, 'flask', 'var(--st-consult)'), 'examens');
+  if (d.hospitalized) add(kpi('Hospitalisés', d.hospitalized, 'bed', 'var(--st-venir)'), 'hospitalisation');
   if (!kpis.length && d.patients !== undefined) add(kpi('Patients enregistrés', num(d.patients), 'users', 'var(--navy)'), 'patients');
 
   const left = [];
   const right = [];
 
   if (d.board) {
-    const waiting = d.board.columns.attente;
+    const next = [...(d.board.columns.attente || []), ...d.board.columns.a_venir].slice(0, 8);
     left.push(
       panel(
-        'Salle d’attente',
-        'door',
-        h('div', { class: 'panel-body flush' },
-          waiting.length
-            ? h('table', { class: 'table' }, h('tbody', waiting.map((a) =>
-                h('tr', { class: 'click', onclick: () => go('parcours') },
-                  h('td', h('div', { class: 'cell-main' }, a.name, a.hasAllergy ? h('span', { class: 'badge allergy', style: { 'margin-left': '6px' } }, 'Allergie') : null), h('div', { class: 'cell-sub' }, `${a.service || 'Service à préciser'}${a.practitionerName ? ` · ${a.practitionerName}` : ''}`)),
-                  h('td', { class: 'nowrap small muted' }, `arrivé à ${fmtTime(a.arrivedAt)}`),
-                  h('td', { class: 'right' }, waitBadge(a.waitMin))))))
-            : empty('Personne en salle d’attente', 'Les arrivées apparaîtront ici en temps réel.', 'door')),
-        h('a', { class: 'btn sm ghost', href: '#/parcours' }, 'Parcours du jour', icon('chevronRight', 'sm')),
-      ),
-    );
-    const next = d.board.columns.a_venir.slice(0, 8);
-    left.push(
-      panel(
-        'Prochains rendez-vous',
+        'Rendez-vous du jour',
         'calendar',
         h('div', { class: 'panel-body flush' },
           next.length
@@ -95,15 +78,8 @@ export default async function dashboardView({ route }) {
     right.push(panel('Mois en cours', 'chart', h('div', { class: 'panel-body' },
       h('div', { class: 'row between' }, h('div', h('div', { class: 'small muted' }, 'Recettes'), h('b', { class: 'num' }, money(d.month.revenue))), h('div', h('div', { class: 'small muted' }, 'Dépenses'), h('b', { class: 'num' }, money(d.month.expenses))), h('div', h('div', { class: 'small muted' }, 'Résultat'), h('b', { class: 'num', style: { color: d.month.net >= 0 ? 'var(--ok)' : 'var(--danger)' } }, money(d.month.net)))),
       h('div', { class: 'bars mt' }, d.month.byDay.map((x) => h('div', { class: 'b', style: { height: `${Math.round((x.total / max) * 100)}%` }, title: `${fmtDate(x.day)} : ${money(x.total)}` })))),
-      h('a', { class: 'btn sm ghost', href: '#/finances' }, 'Finances', icon('chevronRight', 'sm'))));
+      h('a', { class: 'btn sm ghost', href: '#/finances' }, 'Bilan', icon('chevronRight', 'sm'))));
   }
-  if (me.supervisor) {
-    right.unshift(h('section', { class: 'sup-hero', style: { margin: '0' } },
-      h('div', { class: 'shield' }, icon('shield')),
-      h('div', { class: 'grow' }, h('h2', 'Supervision des accès'), h('div', { class: 'small' }, 'Comptes, droits, sessions actives et journal d’audit.')),
-      h('a', { class: 'btn sm', href: '#/supervision' }, 'Ouvrir')));
-  }
-
   return h(
     'div',
     h('div', { class: 'page-head' },

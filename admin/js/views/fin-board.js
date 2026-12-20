@@ -1,15 +1,15 @@
 // Tableau de bord financier — repris de l'« Espace Clinique & Finance » d'origine et enrichi :
-// actions rapides, recettes encaissées, résultat net, passages, service leader, courbe financière
+// recettes encaissées, résultat net, passages, service leader, courbe financière
 // (6 mois / journalier), répartition du CA par pôle, caisse du jour, impayés et créances IPM.
-import { h, icon, get, go, money, num, fmtDate, download, store } from '../core.js';
+import { h, icon, get, go, money, num, fmtDate, store } from '../core.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
-const SERIES = [
+export const SERIES = [
   { key: 'revenue', label: 'Recettes encaissées', color: '#38bdf8' },
   { key: 'expenses', label: 'Dépenses', color: '#f87171' },
   { key: 'net', label: 'Résultat net', color: '#4ade80' },
 ];
-const POLE_COLORS = ['#38bdf8', '#a78bfa', '#4ade80', '#fbbf24', '#f472b6', '#2dd4bf', '#fb923c', '#94a3b8', '#60a5fa', '#e879f9'];
+export const POLE_COLORS = ['#38bdf8', '#a78bfa', '#4ade80', '#fbbf24', '#f472b6', '#2dd4bf', '#fb923c', '#94a3b8', '#60a5fa', '#e879f9'];
 
 function s(tag, attrs = {}, ...children) {
   const el = document.createElementNS(SVG, tag);
@@ -26,7 +26,7 @@ export function monthLabel(m) {
   const [y, mo] = m.split('-').map(Number);
   return new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
-const shortMonth = (m) => {
+export const shortMonth = (m) => {
   const [y, mo] = m.split('-').map(Number);
   return new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString('fr-FR', { month: 'short', timeZone: 'UTC' }).replace('.', '');
 };
@@ -34,7 +34,7 @@ export function shiftMonth(m, n) {
   const [y, mo] = m.split('-').map(Number);
   return new Date(Date.UTC(y, mo - 1 + n, 1)).toISOString().slice(0, 7);
 }
-const compact = (n) => {
+export const compact = (n) => {
   const a = Math.abs(n);
   if (a >= 1e6) return `${(n / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace('.', ',')} M`;
   if (a >= 1e3) return `${Math.round(n / 1e3)} k`;
@@ -54,7 +54,7 @@ function ring(pct, color) {
 }
 
 /** Courbe financière : aires + lignes, info-bulle au survol. */
-function lineChart(points, labelOf, longLabelOf) {
+export function lineChart(points, labelOf, longLabelOf) {
   const W = 640;
   const H = 240;
   const pad = { l: 46, r: 12, t: 12, b: 26 };
@@ -130,7 +130,7 @@ function lineChart(points, labelOf, longLabelOf) {
 }
 
 /** Anneau de répartition du chiffre d'affaires par pôle. */
-function donut(poles) {
+export function donut(poles) {
   const total = poles.reduce((a, p) => a + p.total, 0);
   const R = 70;
   const C = 2 * Math.PI * R;
@@ -148,7 +148,7 @@ function donut(poles) {
     acc += len;
   });
   svg.append(
-    s('text', { x: 85, y: 80, 'text-anchor': 'middle', class: 'donut-center' }, document.createTextNode('Facturé')),
+    s('text', { x: 85, y: 80, 'text-anchor': 'middle', class: 'donut-center' }, document.createTextNode('Total actes')),
     s('text', { x: 85, y: 100, 'text-anchor': 'middle', class: 'donut-total' }, document.createTextNode(compact(total))),
   );
   return h('div', { class: 'donut-wrap' }, svg,
@@ -165,20 +165,8 @@ function card(cls, ...children) {
 export async function financeBoard({ month, onMonth }) {
   const b = await get(`/clinic/finances/board?month=${month}`);
   const sm = b.summary;
-  const canCash = store.can('caisse', 'ecriture');
   const canExp = store.can('finances', 'ecriture');
   const isCurrent = month === new Date().toISOString().slice(0, 7);
-
-  // Actions rapides
-  const quick = h('section', { class: 'fin-card quick' },
-    h('div',
-      h('h2', `Actions rapides · ${monthLabel(month).replace(/^./, (c) => c.toUpperCase())}`),
-      h('div', { class: 'sub' }, `Caisse du jour : ${money(b.today.net)} net · ${b.today.passages} passage(s) aujourd’hui`)),
-    h('div', { class: 'actions' },
-      canCash ? h('button', { class: 'btn primary', onclick: () => go('passage') }, icon('plus', 'sm'), 'Nouveau passage') : null,
-      canExp ? h('button', { class: 'btn depense', onclick: () => go('finances', { tab: 'depenses', add: '1' }) }, icon('wallet', 'sm'), 'Enregistrer une dépense') : null,
-      h('button', { class: 'btn', onclick: () => go('finances', { month }) }, icon('trend', 'sm'), 'Bilan & Courbes'),
-      h('button', { class: 'btn', onclick: () => download(`/clinic/finances/export.csv?month=${month}`) }, icon('download', 'sm'), 'Export CSV')));
 
   // Cartes principales
   const prevRev = sm.previous.revenue;
@@ -263,5 +251,5 @@ export async function financeBoard({ month, onMonth }) {
     h('b', monthLabel(month)),
     h('button', { class: 'icon-btn', 'aria-label': 'Mois suivant', disabled: isCurrent ? true : null, onclick: () => !isCurrent && onMonth(shiftMonth(month, 1)) }, icon('chevronRight', 'sm')));
 
-  return { monthPick, el: h('div', quick, grid, h('div', { class: 'fin-row' }, chartCard, poleCard), h('div', { class: 'fin-row' }, cashCard, unpaidCard)) };
+  return { monthPick, el: h('div', grid, h('div', { class: 'fin-row' }, chartCard, poleCard), h('div', { class: 'fin-row' }, cashCard, unpaidCard)) };
 }

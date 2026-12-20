@@ -12,7 +12,6 @@ export default async function passageView({ route }) {
   const tariffs = meta.tariffs.filter((t) => t.active);
   const catalog = meta.insurerCatalog || [];
   const canCreatePatient = store.can('patients', 'ecriture');
-  const canQueue = store.can('agenda', 'ecriture');
 
   const state = {
     mode: canCreatePatient ? 'nouveau' : 'existant',
@@ -30,12 +29,12 @@ export default async function passageView({ route }) {
     receivedTouched: false, // tant que la caissière n'a pas tapé de montant, il suit le total
     reference: '',
     deferred: false,
-    queue: canQueue,
     appointmentId: route.params.rdv || null,
     busy: false,
   };
 
-  // Pré-remplissage depuis la file active (rendez-vous) ou une fiche patient.
+  let ready = false; // passe à vrai une fois toute la page construite
+  // Pré-remplissage depuis un rendez-vous ou une fiche patient.
   if (route.params.patient) {
     try {
       state.patient = await get(`/clinic/patients/${route.params.patient}`);
@@ -95,6 +94,9 @@ export default async function passageView({ route }) {
         allowCreate: false,
         onPick: (p) => {
           state.patient = p;
+          // Au premier affichage (patient venu d'un rendez-vous ou d'un dossier), le reste de la page
+          // n'est pas encore construit : l'assurance du patient est déjà appliquée plus haut.
+          if (!ready) return;
           if (p && p.insurer) {
             applyPatientInsurance(p);
             paintInsurance();
@@ -248,8 +250,6 @@ export default async function passageView({ route }) {
   refIn.addEventListener('input', () => { state.reference = refIn.value; });
   const deferredCheck = h('input', { type: 'checkbox' });
   deferredCheck.addEventListener('change', () => { state.deferred = deferredCheck.checked; refreshAll(); });
-  const queueCheck = h('input', { type: 'checkbox', checked: state.queue ? true : null });
-  queueCheck.addEventListener('change', () => { state.queue = queueCheck.checked; });
   const validateBtn = h('button', { class: 'btn primary lg block', type: 'button', onclick: () => submit() }, icon('check', 'sm'), 'Valider le passage');
   paintMethods();
   s4.body.append(
@@ -259,7 +259,6 @@ export default async function passageView({ route }) {
     h('div', { class: 'form-grid' }, field('Montant reçu (FCFA)', receivedIn), field('Remise (FCFA)', discountIn), field('Référence', refIn)),
     info,
     h('label', { class: 'check' }, deferredCheck, h('span', 'Paiement différé (le patient paiera plus tard)')),
-    canQueue && !state.appointmentId ? h('label', { class: 'check' }, queueCheck, h('span', 'Ajouter le patient à la file active (salle d’attente)')) : null,
     err.el,
     validateBtn);
 
@@ -375,12 +374,6 @@ export default async function passageView({ route }) {
         notes: state.insured && state.cardNumber ? `Prise en charge ${state.insurer} n° ${state.cardNumber}` : '',
         payment: amount > 0 ? { amount, method: state.method, reference: state.reference } : null,
       });
-      if (state.queue && !state.appointmentId && canQueue) {
-        const svc = state.lines.map((l) => meta.services.find((s) => s.toLowerCase() === l.label.toLowerCase())).find(Boolean);
-        try {
-          await post('/clinic/appointments', { patientId: state.patient.id, walkIn: true, service: svc || undefined, reason: state.lines.map((l) => l.label).join(', ') });
-        } catch { /* file active facultative */ }
-      }
       changed();
       modal({
         title: `Passage enregistré · ${inv.number}`,
@@ -403,6 +396,7 @@ export default async function passageView({ route }) {
     }
   }
 
+  ready = true;
   return h('div',
     h('div', { class: 'page-head' },
       h('div', h('h1', 'Passage patient'), h('div', { class: 'sub' }, 'Remplissez la page de haut en bas, puis validez une seule fois.')),

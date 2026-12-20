@@ -230,7 +230,6 @@ export function openPatientForm(patient = null, { onSaved, prefill = {} } = {}) 
 export function openAppointmentForm(defaults = {}, { appointment = null, onSaved } = {}) {
   const meta = store.meta;
   const a = appointment || {};
-  const walkIn = Boolean(defaults.walkIn) && !appointment;
   const err = formError();
   let patient = null;
   const picker = patientPicker({
@@ -255,26 +254,25 @@ export function openAppointmentForm(defaults = {}, { appointment = null, onSaved
   const date = input({ type: 'date', value: a.date || defaults.date || todayYmd() });
   const time = input({ type: 'time', value: a.time || defaults.time || '', step: 300 });
   const duration = select([10, 15, 20, 30, 45, 60, 90].map((m) => ({ value: m, label: `${m} min` })), a.durationMin || 20);
-  const source = select(Object.entries({ telephone: 'Téléphone', whatsapp: 'WhatsApp', accueil: 'Sur place', site: 'Site web', interne: 'Interne' }).map(([value, label]) => ({ value, label })), a.source || (walkIn ? 'accueil' : 'telephone'));
+  const source = select(Object.entries({ telephone: 'Téléphone', whatsapp: 'WhatsApp', accueil: 'Sur place', site: 'Site web', interne: 'Interne' }).map(([value, label]) => ({ value, label })), a.source || ('telephone'));
   const reason = textarea({ value: a.reason || '', rows: 2, placeholder: 'Motif de la visite (facultatif)' });
   const notes = textarea({ value: a.notes || '', rows: 2, placeholder: 'Note interne (facultatif)' });
 
   const body = h(
     'div',
     { class: 'stack gap-l' },
-    walkIn ? h('div', { class: 'form-note' }, icon('door', 'sm'), ' Le patient sera placé directement en salle d’attente, avec l’heure d’arrivée.') : null,
     err.el,
     !appointment || !a.patientId ? field('Patient', picker.el, { required: true }) : h('div', { class: 'form-note' }, h('b', a.name), ` · ${a.phone || ''}`),
     !appointment || !a.patientId ? freeFields : null,
     h('div', { class: 'grid-2' }, field('Service', service), field('Praticien', practitioner)),
-    walkIn ? null : h('div', { class: 'grid-3' }, field('Date', date, { required: true }), field('Heure', time), field('Durée', duration)),
-    walkIn ? null : field('Canal', source),
+    h('div', { class: 'grid-3' }, field('Date', date, { required: true }), field('Heure', time), field('Durée', duration)),
+    field('Canal', source),
     field('Motif', reason),
     field('Note interne', notes),
   );
-  const save = h('button', { class: 'btn primary', type: 'button' }, icon('check', 'sm'), walkIn ? 'Placer en salle d’attente' : appointment ? 'Enregistrer' : 'Créer le rendez-vous');
+  const save = h('button', { class: 'btn primary', type: 'button' }, icon('check', 'sm'), appointment ? 'Enregistrer' : 'Créer le rendez-vous');
   const layer = drawer({
-    title: walkIn ? 'Arrivée sans rendez-vous' : appointment ? 'Modifier le rendez-vous' : 'Nouveau rendez-vous',
+    title: appointment ? 'Modifier le rendez-vous' : 'Nouveau rendez-vous',
     body,
     foot: [appointment ? deleteButton('appointment', appointment.id, 'ce rendez-vous', () => { layer.close(); if (onSaved) onSaved({}); }, { cls: 'btn ghost danger-text' }) : null, h('span', { class: 'grow' }), h('button', { class: 'btn', type: 'button', onclick: () => layer.close() }, 'Annuler'), save],
   });
@@ -293,13 +291,12 @@ export function openAppointmentForm(defaults = {}, { appointment = null, onSaved
         payload.phone = phone.value;
       }
     }
-    if (walkIn) payload.walkIn = true;
     else Object.assign(payload, { date: date.value, time: time.value, durationMin: duration.value, source: source.value });
     save.disabled = true;
     try {
       const saved = appointment ? await patch(`/clinic/appointments/${appointment.id}`, payload) : await post('/clinic/appointments', payload);
       layer.close();
-      toast(walkIn ? `${saved.name} est en salle d’attente.` : 'Rendez-vous enregistré.');
+      toast('Rendez-vous enregistré.');
       changed();
       if (onSaved) onSaved(saved);
     } catch (e) {
@@ -311,6 +308,11 @@ export function openAppointmentForm(defaults = {}, { appointment = null, onSaved
   return layer;
 }
 
+/** Carte de chiffre clé (tableau de bord, hospitalisation…). */
+export function kpi(label, value, ic, color, foot) {
+  return h('div', { class: 'kpi accent', style: { '--kpi-color': color } }, h('div', { class: 'k-label' }, icon(ic, 'sm'), label), h('div', { class: 'k-value' }, String(value)), foot ? h('div', { class: 'k-foot' }, foot) : null);
+}
+
 /* ------------------------------------------------------------------ */
 /* Impressions                                                         */
 /* ------------------------------------------------------------------ */
@@ -320,7 +322,7 @@ export function openAppointmentForm(defaults = {}, { appointment = null, onSaved
 const PAPER = { 80: { print: 72 }, 58: { print: 48 } };
 const PX_PER_MM = 96 / 25.4;
 
-function printNodes(nodes, { ticket = false, paper = '80' } = {}) {
+export function printNodes(nodes, { ticket = false, paper = "80" } = {}) {
   const pr = document.getElementById('print-root');
   const w = paper === '58' ? '58' : '80';
   pr.className = ticket ? `ticket ticket-${w}` : '';
@@ -339,7 +341,7 @@ function printNodes(nodes, { ticket = false, paper = '80' } = {}) {
   });
 }
 
-function docHead(clinic) {
+export function docHead(clinic) {
   return h(
     'div',
     { class: 'doc-head' },
@@ -399,8 +401,8 @@ export function printReceipt(inv) {
       paid.map((p) => line(p.methodLabel, money(p.amount))),
       inv.balance > 0 ? line('RESTE DÛ', money(inv.balance), 'strong') : line('Statut', inv.status === 'annulee' ? 'ANNULÉ' : 'SOLDÉ', 'strong'),
       h('hr'),
-      h('div', { class: 'c' }, c.receiptFooter || 'Merci de votre confiance.'),
-      h('div', { class: 'c small' }, `Caisse : ${inv.createdBy}`),
+      h('div', { class: 'c thanks' }, 'Merci de votre confiance.'),
+      h('div', { class: 'c' }, 'Bon et prompt rétablissement !'),
     ),
     { ticket: true, paper: c.receiptPaper },
   );
@@ -427,6 +429,7 @@ export function printInvoiceA4(inv) {
           h('tr', h('td', h('b', 'Net à payer par le patient')), h('td', { class: 'right' }, h('b', money(inv.total)))),
           h('tr', h('td', 'Déjà réglé'), h('td', { class: 'right' }, money(inv.paid))),
           h('tr', h('td', h('b', 'Reste dû')), h('td', { class: 'right' }, h('b', money(inv.balance)))))),
+      h('div', { class: 'thanks' }, h('b', 'Merci de votre confiance.'), h('br'), 'Bon et prompt rétablissement !'),
       h('div', { class: 'foot' }, `${inv.clinic.name} · ${inv.clinic.address}${inv.clinic.ninea ? ` · NINEA ${inv.clinic.ninea}` : ''}`),
     ),
   );

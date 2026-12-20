@@ -1,7 +1,7 @@
 // Agenda : vues jour (planning horaire), semaine et liste, filtrables par praticien et service.
 import { h, clear, icon, get, store, go, setParams, todayYmd, addDays, fmtDate, STATUS, SOURCES, badge, empty, errorToast } from '../core.js';
 import { openAppointmentForm } from '../shared.js';
-import { appointmentMenu } from './journey.js';
+import { appointmentMenu } from '../appointments.js';
 
 const START_HOUR = 7;
 const END_HOUR = 21;
