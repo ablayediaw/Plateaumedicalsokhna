@@ -206,6 +206,7 @@ function renderShell() {
         avatar(me.user.name, me.user.color || (me.supervisor ? '#8a6411' : null)),
         h('a', { class: 'who', href: '#/compte' }, h('b', me.user.name), h('span', me.user.roleLabel)),
         h('button', { class: 'icon-btn', title: 'Se déconnecter', 'aria-label': 'Se déconnecter', onclick: logout }, icon('logout')),
+        h('button', { class: 'side-quit', type: 'button', onclick: quitClinic }, icon('arrowLeft', 'sm'), 'Quitter l’espace clinique'),
       ),
     ),
     h(
@@ -338,6 +339,18 @@ async function route() {
 }
 
 window.addEventListener('hashchange', route);
+
+// Ferme la session puis ramène sur le site public.
+async function quitClinic() {
+  try {
+    await post('/auth/logout');
+  } catch {
+    /* déjà déconnecté */
+  }
+  store.me = null;
+  stopIdle();
+  window.location.assign('/');
+}
 
 async function logout() {
   try {

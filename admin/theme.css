@@ -502,3 +502,20 @@ html[data-theme='jour'] .auth-aside h1 em { color: var(--sky-deep); }
 .sec-no { width: 30px; height: 30px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--grad-primary); color: #fff; font-weight: 800; font-size: 14px; }
 .passage-summary .btn.block { margin-top: 4px; }
 .plain-list { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 3px; font-size: 13.5px; }
+
+/* Sortie de l'espace clinique */
+.auth-panel { position: relative; }
+.auth-exit {
+  position: absolute; top: 20px; left: 24px;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--ink-2); font-weight: 600; font-size: 13px; text-decoration: none;
+}
+.auth-exit:hover { color: var(--ink); border-color: var(--ink-2); }
+.side-quit {
+  flex-basis: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line);
+  background: transparent; color: var(--ink-2); font-weight: 600; font-size: 12.5px; cursor: pointer;
+}
+.side-quit:hover { background: #fdecec; color: #b42318; border-color: #f3b4ae; }
+@media (max-width: 720px) { .auth-exit { position: static; margin-bottom: 14px; align-self: flex-start; } .auth-panel { flex-direction: column; } }

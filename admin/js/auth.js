@@ -28,7 +28,9 @@ function frame(card) {
       ),
       h('div', { class: 'small', style: { color: '#7f93ad' } }, `Plateau Médical SOKHNA · Almadies 2, Rufisque — Dakar`),
     ),
-    h('section', { class: 'auth-panel' }, h('div', { class: 'auth-card' }, card)),
+    h('section', { class: 'auth-panel' },
+      h('a', { class: 'auth-exit', href: '/' }, icon('arrowLeft', 'sm'), 'Quitter et revenir au site'),
+      h('div', { class: 'auth-card' }, card)),
   );
 }
 
