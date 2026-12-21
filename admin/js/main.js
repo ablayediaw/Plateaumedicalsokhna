@@ -4,7 +4,7 @@ import {
   avatar, showMenu, fmtDate, STATUS, money,
 } from './core.js';
 import { renderAuth } from './auth.js';
-import { openPatientForm, openAppointmentForm } from './shared.js';
+import { openPatientForm, openAppointmentForm, openExpenseForm, canAddExpense } from './shared.js';
 
 const root = document.getElementById('app');
 
@@ -160,7 +160,7 @@ function renderShell() {
     if (store.can('patients', 'ecriture')) items.push({ label: 'Fiche patient', icon: 'userPlus', onClick: () => openPatientForm() });
     if (store.can('caisse', 'ecriture')) items.push({ label: 'Passage patient (facture)', icon: 'receipt', onClick: () => go('passage') });
     if (store.can('hospitalisation', 'ecriture')) items.push({ label: 'Hospitalisation', icon: 'bed', onClick: () => go('hospitalisation', { admit: 'new' }) });
-    if (store.can('finances', 'ecriture')) items.push({ label: 'Dépense', icon: 'wallet', onClick: () => go('finances', { tab: 'depenses', add: '1' }) });
+    if (canAddExpense()) items.push({ label: 'Dépense', icon: 'wallet', onClick: () => openExpenseForm() });
     if (!items.length) items.push({ label: 'Aucune action disponible', icon: 'info', onClick: () => {} });
     showMenu(newBtn, items);
   });

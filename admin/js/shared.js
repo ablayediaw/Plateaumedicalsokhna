@@ -119,6 +119,38 @@ export function selection({ kind, noun, onDone, actions = null }) {
   };
 }
 
+/** Enregistrer une dépense : accessible depuis le tableau de bord, la caisse, le Bilan et le menu « Nouveau ». */
+export const canAddExpense = () => store.can('finances', 'ecriture');
+
+export async function openExpenseForm(onDone) {
+  const meta = await store.loadMeta();
+  const err = formError();
+  const label = input({ placeholder: 'Ex. : achat de réactifs' });
+  const amount = input({ type: 'number', min: 1, inputmode: 'numeric' });
+  const category = select(meta.expenseCategories, meta.expenseCategories[0]);
+  const date = input({ type: 'date', value: todayYmd(), max: todayYmd() });
+  const method = select(Object.entries(meta.paymentMethods).map(([value, l]) => ({ value, label: l })), 'especes');
+  const supplier = input({ placeholder: 'Facultatif' });
+  const save = h('button', { class: 'btn primary' }, icon('check', 'sm'), 'Enregistrer');
+  const layer = drawer({ title: 'Nouvelle dépense', body: h('div', { class: 'stack' }, err.el, field('Libellé', label, { required: true }), h('div', { class: 'grid-2' }, field('Montant (FCFA)', amount, { required: true }), field('Date', date), field('Catégorie', category), field('Payé par', method)), field('Fournisseur', supplier)), foot: [h('button', { class: 'btn', onclick: () => layer.close() }, 'Annuler'), save] });
+  setTimeout(() => label.focus(), 60);
+  save.addEventListener('click', async () => {
+    err.hide();
+    save.disabled = true;
+    try {
+      await post('/clinic/expenses', { label: label.value, amount: amount.value, category: category.value, date: date.value, method: method.value, supplier: supplier.value });
+      toast('Dépense enregistrée.');
+      layer.close();
+      changed();
+      if (onDone) onDone();
+    } catch (e) {
+      err.show(e.message);
+    } finally {
+      save.disabled = false;
+    }
+  });
+}
+
 /** Bouton « Supprimer », visible uniquement pour le superviseur et les personnes désignées. */
 export function deleteButton(kind, id, what, onDone, { cls = 'btn sm ghost danger-text', label = 'Supprimer' } = {}) {
   if (!canDelete()) return null;

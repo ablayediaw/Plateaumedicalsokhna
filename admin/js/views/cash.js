@@ -4,7 +4,7 @@ import {
   h, clear, icon, get, post, store, go, setParams, drawer, toast, errorToast, confirmDialog, input,
   money, num, fmtDate, fmtDateTime, todayYmd, addDays, badge, empty, INVOICE_STATUS,
 } from '../core.js';
-import { printReceipt, printInvoiceA4, printClose, changed, deleteButton, selection } from '../shared.js';
+import { printReceipt, printInvoiceA4, printClose, changed, deleteButton, selection, openExpenseForm, canAddExpense } from '../shared.js';
 
 export default async function cashView({ route }) {
   if (route.params.tab === 'nouvelle') return go('passage', route.params.patient ? { patient: route.params.patient } : {});
@@ -14,7 +14,9 @@ export default async function cashView({ route }) {
     'div',
     h('div', { class: 'page-head' },
       h('div', h('h1', 'Factures & caisse'), h('div', { class: 'sub' }, 'Toutes les factures, les reçus, les impayés et la clôture du jour.')),
-      store.can('caisse', 'ecriture') ? h('button', { class: 'btn primary lg', onclick: () => go('passage') }, icon('plus', 'sm'), 'Passage patient') : null),
+      h('div', { class: 'row wrap' },
+        canAddExpense() ? h('button', { class: 'btn lg', onclick: () => openExpenseForm() }, icon('wallet', 'sm'), 'Nouvelle dépense') : null,
+        store.can('caisse', 'ecriture') ? h('button', { class: 'btn primary lg', onclick: () => go('passage') }, icon('plus', 'sm'), 'Passage patient') : null)),
     h('div', { class: 'tabs' }, [['factures', 'Factures', 'receipt'], ['cloture', 'Clôture du jour', 'lock']].map(([k, l, ic]) =>
       h('button', { class: `tab ${k === tab ? 'on' : ''}`, onclick: () => go('caisse', { tab: k }) }, icon(ic, 'sm'), l))),
     body,

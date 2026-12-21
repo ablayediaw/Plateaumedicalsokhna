@@ -4,7 +4,7 @@ import {
   h, clear, icon, get, post, store, go, setParams, drawer, toast, errorToast, confirmDialog, field, input, select,
   money, num, fmtDate, todayYmd, badge, empty, download, formError,
 } from '../core.js';
-import { changed, deleteButton, printNodes, docHead, selection } from '../shared.js';
+import { changed, deleteButton, printNodes, docHead, selection, openExpenseForm, canAddExpense } from '../shared.js';
 import { lineChart, donut, shortMonth, monthLabel, shiftMonth, SERIES, compact } from './fin-board.js';
 
 const MODES = [['mois', 'Mois'], ['annee', 'Année'], ['periode', 'Période']];
@@ -82,7 +82,7 @@ export default async function financesView({ route }) {
   const wrap = h('div',
     h('div', { class: 'page-head' },
       h('div', h('h1', 'Bilan & finances'), h('div', { class: 'sub' }, per.mode === 'periode' ? per.label : per.to === todayYmd() ? `${per.label} · arrêté au ${frDate(per.to)}` : per.label)),
-      h('div', { class: 'row wrap' }, xlsBtn, pdfBtn)),
+      h('div', { class: 'row wrap' }, xlsBtn, pdfBtn, canAddExpense() ? h('button', { class: 'btn primary', onclick: () => openExpenseForm(() => nav({ tab: 'depenses', n: String(Date.now()) })) }, icon('wallet', 'sm'), 'Nouvelle dépense') : null)),
     h('div', { class: 'period-bar' }, modeSeg, control),
     h('div', { class: 'tabs' }, [['bilan', 'Bilan', 'chart'], ['depenses', 'Dépenses', 'wallet']].map(([k, l, ic]) =>
       h('button', { class: `tab ${k === tab ? 'on' : ''}`, onclick: () => nav({ tab: k }) }, icon(ic, 'sm'), l))),
@@ -233,43 +233,15 @@ async function expenses(body, per, params) {
   const write = store.can('finances', 'ecriture');
   const reload = () => go('finances', { ...params, tab: 'depenses', n: Date.now() });
 
-  function openForm() {
-    const err = formError();
-    const label = input({ placeholder: 'Ex. : achat de réactifs' });
-    const amount = input({ type: 'number', min: 1, inputmode: 'numeric' });
-    const category = select(meta.expenseCategories, meta.expenseCategories[0]);
-    const date = input({ type: 'date', value: todayYmd(), max: todayYmd() });
-    const method = select(Object.entries(meta.paymentMethods).map(([value, l]) => ({ value, label: l })), 'especes');
-    const supplier = input({ placeholder: 'Facultatif' });
-    const save = h('button', { class: 'btn primary' }, icon('check', 'sm'), 'Enregistrer');
-    const layer = drawer({ title: 'Nouvelle dépense', body: h('div', { class: 'stack' }, err.el, field('Libellé', label, { required: true }), h('div', { class: 'grid-2' }, field('Montant (FCFA)', amount, { required: true }), field('Date', date), field('Catégorie', category), field('Payé par', method)), field('Fournisseur', supplier)), foot: [h('button', { class: 'btn', onclick: () => layer.close() }, 'Annuler'), save] });
-    setTimeout(() => label.focus(), 60);
-    save.addEventListener('click', async () => {
-      err.hide();
-      save.disabled = true;
-      try {
-        await post('/clinic/expenses', { label: label.value, amount: amount.value, category: category.value, date: date.value, method: method.value, supplier: supplier.value });
-        toast('Dépense enregistrée.');
-        layer.close();
-        changed();
-        reload();
-      } catch (e) {
-        err.show(e.message);
-      } finally {
-        save.disabled = false;
-      }
-    });
-  }
-
   if (params.add && write) {
     setParams({ add: '' });
-    setTimeout(openForm, 50);
+    setTimeout(() => openExpenseForm(reload), 50);
   }
   const total = items.filter((e) => !e.cancelled).reduce((s, e) => s + e.amount, 0);
   const sel = selection({ kind: 'expense', noun: (n) => `${n} dépense(s)`, onDone: reload });
   clear(
     body,
-    h('div', { class: 'row wrap mb' }, h('span', { class: 'small muted grow' }, `${items.length} dépense(s) · total ${money(total)}`), write ? h('button', { class: 'btn primary', onclick: openForm }, icon('plus', 'sm'), 'Nouvelle dépense') : null),
+    h('div', { class: 'row wrap mb' }, h('span', { class: 'small muted grow' }, `${items.length} dépense(s) · total ${money(total)}`)),
     h('section', { class: 'panel' }, items.length
       ? [sel.bar, h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
           h('thead', h('tr', sel.headCell(), h('th', 'Date'), h('th', 'Libellé'), h('th', 'Catégorie'), h('th', 'Payé par'), h('th', { class: 'right' }, 'Montant'), h('th', ''))),
@@ -280,6 +252,6 @@ async function expenses(body, per, params) {
               if (!(await confirmDialog({ title: 'Annuler la dépense', message: `${e.label} — ${money(e.amount)}. L’annulation reste visible dans l’historique.`, confirmLabel: 'Annuler la dépense', danger: true }))) return;
               try { await post(`/clinic/expenses/${e.id}/cancel`); toast('Dépense annulée.'); reload(); } catch (er) { errorToast(er); }
             } }, 'Annuler') : null, deleteButton('expense', e.id, `la dépense « ${e.label} »`, reload, { cls: 'btn xs ghost danger-text', label: '' })))))))]
-      : empty('Aucune dépense sur cette période', write ? 'Cliquez sur « Nouvelle dépense » pour en ajouter une.' : null, 'wallet')),
+      : empty('Aucune dépense sur cette période', write ? 'Cliquez sur « Nouvelle dépense », en haut de la page, pour en ajouter une.' : null, 'wallet')),
   );
 }
