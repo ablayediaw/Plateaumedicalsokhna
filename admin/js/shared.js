@@ -439,7 +439,7 @@ export function printReceipt(inv) {
     h(
       'div',
       { class: 'ticket-doc' },
-      h('div', { class: 'c copy-label' }, who),
+      who ? h('div', { class: 'c copy-label' }, who) : null,
       h('img', { src: '/assets/pms/logo.webp', alt: '' }),
       h('div', { class: 'c name' }, c.name),
       h('div', { class: 'c' }, c.address),
@@ -463,10 +463,10 @@ export function printReceipt(inv) {
       inv.balance > 0 ? line('RESTE DÛ', money(inv.balance), 'strong') : line('Statut', inv.status === 'annulee' ? 'ANNULÉ' : 'SOLDÉ', 'strong'),
       h('hr'),
       h('div', { class: 'c thanks' }, 'Merci de votre confiance.'),
-      h('div', { class: 'c' }, 'Bon et prompt rétablissement !'),
+      h('div', { class: 'c' }, 'Prompt rétablissement !'),
     );
   // Deux exemplaires identiques, coupés séparément : un pour le patient, un pour la clinique.
-  printNodes([copy('EXEMPLAIRE PATIENT'), copy('EXEMPLAIRE CLINIQUE')], { ticket: true, paper: c.receiptPaper });
+  printNodes([copy(null), copy('CLINIQUE')], { ticket: true, paper: c.receiptPaper });
 }
 
 export function printInvoiceA4(inv) {
@@ -474,7 +474,7 @@ export function printInvoiceA4(inv) {
     h(
       'div',
       { class: 'doc invoice-copy' },
-      h('div', { class: 'copy-label' }, who),
+      who ? h('div', { class: 'copy-label' }, who) : null,
       docHead(inv.clinic),
       h('h1', 'Facture'),
       h('div', { class: 'row between' },
@@ -491,11 +491,11 @@ export function printInvoiceA4(inv) {
           h('tr', h('td', h('b', 'Net à payer par le patient')), h('td', { class: 'right' }, h('b', money(inv.total)))),
           h('tr', h('td', 'Déjà réglé'), h('td', { class: 'right' }, money(inv.paid))),
           h('tr', h('td', h('b', 'Reste dû')), h('td', { class: 'right' }, h('b', money(inv.balance)))))),
-      h('div', { class: 'thanks' }, h('b', 'Merci de votre confiance.'), h('br'), 'Bon et prompt rétablissement !'),
+      h('div', { class: 'thanks' }, h('b', 'Merci de votre confiance.'), h('br'), 'Prompt rétablissement !'),
       h('div', { class: 'foot' }, `${inv.clinic.name} · ${inv.clinic.address}${inv.clinic.ninea ? ` · NINEA ${inv.clinic.ninea}` : ''}`),
     );
   // Deux exemplaires, chacun sur sa page : un pour le patient, un pour la clinique.
-  printNodes([copy('Exemplaire patient'), copy('Exemplaire clinique')]);
+  printNodes([copy(null), copy('Clinique')]);
 }
 
 export function printClose(close) {
