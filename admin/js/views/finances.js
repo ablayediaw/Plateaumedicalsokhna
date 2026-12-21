@@ -82,7 +82,7 @@ export default async function financesView({ route }) {
   const wrap = h('div',
     h('div', { class: 'page-head' },
       h('div', h('h1', 'Bilan & finances'), h('div', { class: 'sub' }, per.mode === 'periode' ? per.label : per.to === todayYmd() ? `${per.label} · arrêté au ${frDate(per.to)}` : per.label)),
-      h('div', { class: 'row wrap' }, xlsBtn, pdfBtn, canAddExpense() ? h('button', { class: 'btn primary', onclick: () => openExpenseForm(() => nav({ tab: 'depenses', n: String(Date.now()) })) }, icon('wallet', 'sm'), 'Nouvelle dépense') : null)),
+      h('div', { class: 'row wrap' }, xlsBtn, pdfBtn)),
     h('div', { class: 'period-bar' }, modeSeg, control),
     h('div', { class: 'tabs' }, [['bilan', 'Bilan', 'chart'], ['depenses', 'Dépenses', 'wallet']].map(([k, l, ic]) =>
       h('button', { class: `tab ${k === tab ? 'on' : ''}`, onclick: () => nav({ tab: k }) }, icon(ic, 'sm'), l))),
@@ -252,6 +252,6 @@ async function expenses(body, per, params) {
               if (!(await confirmDialog({ title: 'Annuler la dépense', message: `${e.label} — ${money(e.amount)}. L’annulation reste visible dans l’historique.`, confirmLabel: 'Annuler la dépense', danger: true }))) return;
               try { await post(`/clinic/expenses/${e.id}/cancel`); toast('Dépense annulée.'); reload(); } catch (er) { errorToast(er); }
             } }, 'Annuler') : null, deleteButton('expense', e.id, `la dépense « ${e.label} »`, reload, { cls: 'btn xs ghost danger-text', label: '' })))))))]
-      : empty('Aucune dépense sur cette période', write ? 'Cliquez sur « Nouvelle dépense », en haut de la page, pour en ajouter une.' : null, 'wallet')),
+      : empty('Aucune dépense sur cette période', write ? 'Cliquez sur « Nouvelle dépense », en haut de l’écran, pour en ajouter une.' : null, 'wallet')),
   );
 }

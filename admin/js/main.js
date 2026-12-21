@@ -137,6 +137,9 @@ function renderShell() {
   const passageBtn = store.can('caisse', 'ecriture')
     ? h('button', { class: 'btn primary', type: 'button', onclick: () => go('passage') }, icon('plus', 'sm'), h('span', { class: 'btn-label' }, 'Passage patient'))
     : null;
+  const expenseBtn = canAddExpense()
+    ? h('button', { class: 'btn depense', type: 'button', onclick: () => openExpenseForm() }, icon('wallet', 'sm'), h('span', { class: 'btn-label' }, 'Nouvelle dépense'))
+    : null;
   const pageTitle = h('div', { class: 'page-title' }, h('b'), h('span'));
   const themeSwitch = h('span', { class: `switch ${currentTheme() === 'nuit' ? 'on' : ''}`, 'aria-hidden': 'true' });
   const themeBtn = h('button', { class: 'theme-toggle', type: 'button', role: 'switch', 'aria-checked': String(currentTheme() === 'nuit') },
@@ -201,6 +204,7 @@ function renderShell() {
           icon('search', 'sm'), h('span', { class: 'sb-label' }, 'Rechercher…'), h('span', { class: 'kbd' }, /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K')),
         sessionPill,
         newBtn,
+        expenseBtn,
         passageBtn,
       ),
       content,

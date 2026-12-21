@@ -15,7 +15,6 @@ export default async function cashView({ route }) {
     h('div', { class: 'page-head' },
       h('div', h('h1', 'Factures & caisse'), h('div', { class: 'sub' }, 'Toutes les factures, les reçus, les impayés et la clôture du jour.')),
       h('div', { class: 'row wrap' },
-        canAddExpense() ? h('button', { class: 'btn lg', onclick: () => openExpenseForm() }, icon('wallet', 'sm'), 'Nouvelle dépense') : null,
         store.can('caisse', 'ecriture') ? h('button', { class: 'btn primary lg', onclick: () => go('passage') }, icon('plus', 'sm'), 'Passage patient') : null)),
     h('div', { class: 'tabs' }, [['factures', 'Factures', 'receipt'], ['cloture', 'Clôture du jour', 'lock']].map(([k, l, ic]) =>
       h('button', { class: `tab ${k === tab ? 'on' : ''}`, onclick: () => go('caisse', { tab: k }) }, icon(ic, 'sm'), l))),

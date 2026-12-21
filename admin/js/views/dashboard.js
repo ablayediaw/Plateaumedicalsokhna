@@ -1,6 +1,6 @@
 // Tableau de bord : ce qui compte maintenant, selon les accès de chacun.
 import { h, icon, get, store, go, money, fmtDate, relTime, num, badge, empty } from '../core.js';
-import { openAppointmentForm, kpi, openExpenseForm, canAddExpense } from '../shared.js';
+import { openAppointmentForm, kpi } from '../shared.js';
 import { financeBoard } from './fin-board.js';
 
 function greeting() {
@@ -83,7 +83,7 @@ export default async function dashboardView({ route }) {
     'div',
     h('div', { class: 'page-head' },
       h('div', h('h1', `${greeting()}, ${me.user.name}`), h('div', { class: 'sub' }, `${fmtDate(d.date, { weekday: true, long: true })} · ${me.user.roleLabel}`)),
-      h('div', { class: 'row wrap' }, fin ? fin.monthPick : null, canAddExpense() ? h('button', { class: 'btn', onclick: () => openExpenseForm() }, icon('wallet', 'sm'), 'Nouvelle dépense') : null)),
+      fin ? fin.monthPick : null),
     fin ? fin.el : null,
     fin && (kpis.length || left.length) ? h('div', { class: 'section-title', style: { margin: '22px 0 10px' } }, 'Activité clinique du jour') : null,
     kpis.length ? h('div', { class: 'kpis' }, kpis) : null,
