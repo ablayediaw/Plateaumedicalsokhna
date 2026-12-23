@@ -426,7 +426,7 @@ export function printNodes(nodes, { ticket = false, paper = "80" } = {}) {
       const first = pr.querySelector(':scope > .ticket-doc') || pr;
       const mm = Math.max(...[...pr.querySelectorAll(':scope > .ticket-doc')].map((el) => el.getBoundingClientRect().height), first.getBoundingClientRect().height) / PX_PER_MM;
       pr.classList.remove('measure');
-      const link = h('link', { id: 'ticket-page', rel: 'stylesheet', media: 'print', href: `/api/print/page.css?w=${w}&h=${Math.ceil(mm + 8)}` });
+      const link = h('link', { id: 'ticket-page', rel: 'stylesheet', media: 'print', href: `/api/print/page.css?w=${w}&h=${Math.ceil(mm + 5)}` });
       await new Promise((r) => { link.onload = r; link.onerror = r; document.head.append(link); });
     }
     window.print();
@@ -471,12 +471,11 @@ export function printReceipt(inv) {
     h(
       'div',
       { class: 'ticket-doc' },
-      who ? h('div', { class: 'c copy-label' }, who) : null,
+      who ? h('div', { class: 'c copy-label' }, `— ${who} —`) : null,
       h('img', { src: '/assets/pms/logo.webp', alt: '' }),
       h('div', { class: 'c name' }, c.name),
-      h('div', { class: 'c' }, c.address),
-      h('div', { class: 'c' }, `Tél. ${(c.phones || []).join(' / ')}`),
-      c.ninea ? h('div', { class: 'c' }, `NINEA ${c.ninea}`) : null,
+      h('div', { class: 'c small' }, c.address),
+      h('div', { class: 'c small' }, `Tél. ${(c.phones || []).join(' / ')}${c.ninea ? ` · NINEA ${c.ninea}` : ''}`),
       h('div', { class: 'c title' }, inv.status === 'annulee' ? 'REÇU ANNULÉ' : 'REÇU DE PAIEMENT'),
       line('N°', inv.number),
       line('Date', fmtDateTime(inv.createdAt)),
@@ -489,7 +488,7 @@ export function printReceipt(inv) {
       h('hr'),
       line('Total actes', money(inv.subtotal)),
       inv.discount ? line('Remise', `-${money(inv.discount)}`) : null,
-      inv.insuranceAmount ? line(`Part ${inv.insurer || 'assurance'} ${inv.insuranceRate}%`, `-${money(inv.insuranceAmount)}`) : null,
+      inv.insuranceAmount ? line(`Part ${String(inv.insurer || 'assurance').split(' (')[0]} ${inv.insuranceRate}%`, `-${money(inv.insuranceAmount)}`) : null,
       h('div', { class: 'total' }, line('NET À PAYER', money(inv.total))),
       paid.map((p) => line(p.methodLabel, money(p.amount))),
       inv.balance > 0 ? line('RESTE DÛ', money(inv.balance), 'strong') : line('Statut', inv.status === 'annulee' ? 'ANNULÉ' : 'SOLDÉ', 'strong'),

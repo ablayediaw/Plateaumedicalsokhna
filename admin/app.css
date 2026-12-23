@@ -572,11 +572,16 @@ table.table { width: 100%; border-collapse: separate; border-spacing: 0; }
   body > *:not(#print-root) { display: none !important; }
   #print-root { display: block !important; color: #000; font-size: 12.5px; }
   @page { margin: 14mm; }
-  #print-root.ticket { margin: 0 auto; padding: 2mm 0 0; }
+  #print-root.ticket { margin: 0 auto; padding: 1mm 2.5mm 0; }
 }
 /* Ticket thermique : largeur imprimable exacte (80 mm → 72 mm ; 58 mm → 48 mm), noir pur */
-#print-root.ticket-80 { width: 72mm; }
-#print-root.ticket-58 { width: 48mm; }
+/* Largeur souple : le ticket remplit la zone imprimable (au plus 72 mm) et reste centré,
+   avec 2,5 mm de marge de sécurité de chaque côté pour que rien ne soit coupé. */
+#print-root.ticket { box-sizing: border-box; margin-left: auto; margin-right: auto; }
+#print-root.ticket-80 { width: 100%; max-width: 72mm; padding-left: 2.5mm; padding-right: 2.5mm; }
+#print-root.ticket-58 { width: 100%; max-width: 48mm; padding-left: 1.5mm; padding-right: 1.5mm; }
+#print-root.ticket.measure.ticket-80 { width: 72mm; }
+#print-root.ticket.measure.ticket-58 { width: 48mm; }
 #print-root.ticket.measure { display: block; position: absolute; left: -9999px; top: 0; visibility: hidden; }
 .doc { font-family: var(--font); color: #111; }
 .doc-head { display: flex; justify-content: space-between; gap: 20px; border-bottom: 2px solid var(--navy); padding-bottom: 10px; margin-bottom: 14px; }
@@ -591,23 +596,23 @@ table.table { width: 100%; border-collapse: separate; border-spacing: 0; }
 .doc .sign { margin-top: 40px; display: flex; justify-content: flex-end; }
 .doc .sign div { text-align: center; min-width: 200px; border-top: 1px solid #999; padding-top: 6px; }
 .doc .foot { margin-top: 24px; font-size: 10.5px; color: #555; text-align: center; border-top: 1px solid #ddd; padding-top: 8px; }
-.ticket-doc { font-family: 'Courier New', Courier, monospace; font-size: 12px; line-height: 1.35; color: #000; font-weight: 600; }
-.ticket-58 .ticket-doc { font-size: 10.5px; }
+.ticket-doc { font-family: 'Courier New', Courier, monospace; font-size: 11px; line-height: 1.28; color: #000; font-weight: 600; width: 100%; overflow-wrap: anywhere; }
+.ticket-58 .ticket-doc { font-size: 9.5px; }
 .ticket-doc * { color: #000 !important; }
 .ticket-doc .c { text-align: center; overflow-wrap: anywhere; }
-.ticket-doc .name { font-size: 1.25em; font-weight: 800; margin-top: 2px; }
-.ticket-doc .title { font-weight: 800; letter-spacing: 0.06em; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 3px 0; margin: 6px 0; }
+.ticket-doc .name { font-size: 1.15em; font-weight: 800; margin-top: 1px; }
+.ticket-doc .title { font-weight: 800; letter-spacing: 0.04em; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 2px 0; margin: 3px 0; }
 .ticket-doc .small { font-size: 0.9em; }
-.ticket-doc hr { border: 0; border-top: 1px dashed #000; margin: 5px 0; }
-.ticket-doc .l { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
-.ticket-doc .l > span:first-child { overflow-wrap: anywhere; }
-.ticket-doc .l .r { white-space: nowrap; text-align: right; }
+.ticket-doc hr { border: 0; border-top: 1px dashed #000; margin: 3px 0; }
+.ticket-doc .l { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; min-width: 0; }
+.ticket-doc .l > span:first-child { overflow-wrap: anywhere; min-width: 0; text-align: left; }
+.ticket-doc .l .r { white-space: nowrap; text-align: right; flex-shrink: 0; }
 .ticket-doc .l.strong { font-weight: 800; }
 .ticket-doc .item { margin-bottom: 2px; }
 .ticket-doc .item > div:first-child { overflow-wrap: anywhere; }
-.ticket-doc .total { font-size: 1.3em; font-weight: 800; border-top: 2px solid #000; border-bottom: 2px solid #000; padding: 3px 0; margin: 5px 0; }
-.ticket-doc img { height: 16mm; max-width: 60%; object-fit: contain; display: block; margin: 0 auto 2px; }
-.ticket-doc .thanks { margin-top: 4px; font-weight: 800; }
+.ticket-doc .total { font-size: 1.2em; font-weight: 800; border-top: 2px solid #000; border-bottom: 2px solid #000; padding: 2px 0; margin: 3px 0; }
+.ticket-doc img { height: 11mm; max-width: 50%; object-fit: contain; display: block; margin: 0 auto 1px; }
+.ticket-doc .thanks { margin-top: 2px; font-weight: 800; }
 #print-root, #print-root * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 /* Couleurs fixes à l'impression, quel que soit le mode jour / nuit de l'écran */
 #print-root { --navy: #0b2a4a; --ink: #111; --ink-2: #333; --muted: #555; --line: #e2e8f0; --line-strong: #cbd5e1; --surface: #fff; --surface-2: #f8fafc; }
@@ -652,5 +657,5 @@ table.table { width: 100%; border-collapse: separate; border-spacing: 0; }
 .doc td.right, .doc th.right { white-space: nowrap; }
 /* Deux exemplaires (patient / clinique) : chacun sur sa page, donc coupé séparément par l'imprimante */
 #print-root > .ticket-doc + .ticket-doc, #print-root > .invoice-copy + .invoice-copy { break-before: page; page-break-before: always; }
-.ticket-doc .copy-label { font-size: 0.85em; font-weight: 800; letter-spacing: 0.08em; border: 1px solid #000; padding: 1px 0; margin-bottom: 4px; }
+.ticket-doc .copy-label { font-size: 0.85em; font-weight: 800; letter-spacing: 0.08em; margin-bottom: 1px; }
 .doc .copy-label { text-align: right; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #b91c1c; margin-bottom: 6px; }
