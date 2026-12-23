@@ -429,7 +429,12 @@ export function printNodes(nodes, { ticket = false, paper = "80" } = {}) {
       const link = h('link', { id: 'ticket-page', rel: 'stylesheet', media: 'print', href: `/api/print/page.css?w=${w}&h=${Math.ceil(mm + 5)}` });
       await new Promise((r) => { link.onload = r; link.onerror = r; document.head.append(link); });
     }
+    // Titre vide pendant l’impression : rien d’autre que le document ne doit apparaître sur le papier.
+    const title = document.title;
+    document.title = ' ';
+    window.addEventListener('afterprint', () => { document.title = title; }, { once: true });
     window.print();
+    setTimeout(() => { if (document.title === ' ') document.title = title; }, 3000);
   });
 }
 

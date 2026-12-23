@@ -571,7 +571,8 @@ table.table { width: 100%; border-collapse: separate; border-spacing: 0; }
   body { background: #fff; }
   body > *:not(#print-root) { display: none !important; }
   #print-root { display: block !important; color: #000; font-size: 12.5px; }
-  @page { margin: 14mm; }
+  /* Marges vides déclarées : Chrome n’imprime plus sa date, le titre de la page ni l’adresse du site. */
+  @page { margin: 14mm; @top-left{content:""} @top-center{content:""} @top-right{content:""} @bottom-left{content:""} @bottom-center{content:""} @bottom-right{content:""} }
   #print-root.ticket { margin: 0 auto; padding: 1mm 2.5mm 0; }
 }
 /* Ticket thermique : largeur imprimable exacte (80 mm → 72 mm ; 58 mm → 48 mm), noir pur */
